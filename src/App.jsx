@@ -1,9 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { murals } from './data/murals';
-import { parkingSpots } from './data/parkingSpots';
-import { placesToEat } from './data/placesToEat';
 import { ui } from './data/ui';
-import { extraPlaces } from './data/extraPlaces';
 import { getExtraText } from './utils/localization';
 import { navGoogle, navApple, embedMapUrl } from './utils/navigation';
 import FoodCard from './components/FoodCard';
@@ -49,7 +45,7 @@ const mapCategoryConfig = {
 
 
 
-export default function App() {
+export default function App({ murals, parkingSpots, placesToEat, extraPlaces }) {
   const [language, setLanguage] = useState('it');
   const [selectedId, setSelectedId] = useState(() => window.location.hash?.replace('#', '') || murals[0].id);
   const [query, setQuery] = useState('');
@@ -790,7 +786,7 @@ export default function App() {
           <p>{t.supportText}</p>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 2.6.1</strong></p>
+        <p><strong>{t.versionLabel} — 3.0.0</strong></p>
       </footer>
       
       <div className={isFloatingMenuOpen ? 'floating-menu-shell open' : 'floating-menu-shell'}>

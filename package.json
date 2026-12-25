@@ -1,6 +1,6 @@
 {
   "name": "murales-riparbella",
-  "version": "2.6.1",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "packageManager": "yarn@1.22.22",
@@ -29,3 +29,4 @@
     "rollup": "4.59.0"
   }
 }
+
