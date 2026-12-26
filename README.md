@@ -1,3 +1,7 @@
+## V3.0 — Redazione riservata
+
+Guida pubblica e pannello separato in `/admin.html`. Per Supabase, permessi, prove e pubblicazione consulta [ADMIN.md](ADMIN.md).
+
 # Murales di Riparbella — V7
 
 Web app React/Vite per il percorso dei murales di Riparbella.
