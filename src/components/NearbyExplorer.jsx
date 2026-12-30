@@ -34,14 +34,24 @@ export default function NearbyExplorer({ items, language, onOpenMural, t }) {
       {status === 'denied' && <p role="status">{en ? 'Location permission denied. Enable it in browser settings or use the map below.' : 'Posizione non consentita. Abilitala nel browser oppure usa la mappa qui sotto.'}</p>}
       {status === 'unavailable' && <p role="status">{en ? 'Location unavailable. Try again or use the map.' : 'Posizione non disponibile. Riprova oppure usa la mappa.'}</p>}
       {position && <>
-        <div className="experience-filters" aria-label={en ? 'Nearby categories' : 'Categorie vicine'}>{Object.entries(labels).map(([key,label]) => <button key={key} aria-pressed={category === key} onClick={() => {setCategory(key);setExpanded(false);}}>{label}</button>)}</div>
+        <div className="experience-filters" role="group" aria-label={en ? 'Nearby categories' : 'Categorie vicine'}>{Object.entries(labels).map(([key,label]) => <button key={key} aria-pressed={category === key} onClick={() => {setCategory(key);setExpanded(false);}}>{label}</button>)}</div>
         <p className="experience-note">{en ? 'Straight-line distances, not walking distances. Location is not saved.' : 'Distanze in linea d’aria, non a piedi. La posizione non viene salvata.'}</p>
-        <div className="experience-near-list">{ranked.slice(0, expanded ? ranked.length : 5).map(item => <article key={item.key} className="experience-near-item">
-          {item.image ? <GuideImage src={item.image} alt="" variant="thumb" loading="lazy"/> : <div className="experience-near-icon"><MapPin aria-hidden="true"/></div>}
-          <div className="experience-near-copy"><small>{labels[item.category]} · {formatDistance(item.distance, language)}</small><strong>{item.title}</strong></div>
-          {item.category === 'murals' && <button className="secondary" onClick={() => onOpenMural(item.sourceId)}>{t.openCard}</button>}
-          <a className="experience-directions" href={item.mapsUrl} target="_blank" rel="noreferrer" aria-label={t.takeMe + ': ' + item.title}><ArrowUpRight size={20} aria-hidden="true"/></a>
-        </article>)}</div>
+        <div className="experience-near-list">{ranked.slice(0, expanded ? ranked.length : 5).map(item => {
+          const content = <>
+            {item.image ? <GuideImage src={item.image} alt="" variant="thumb" loading="lazy"/> : <span className="experience-near-icon"><MapPin aria-hidden="true"/></span>}
+            <span className="experience-near-copy">
+              <small>{labels[item.category]} · {formatDistance(item.distance, language)}</small>
+              <strong>{item.title}</strong>
+              {item.category === 'murals' && <span className="experience-near-caption">{t.openCard}</span>}
+            </span>
+          </>;
+          return <article key={item.key} className="experience-near-item">
+            {item.category === 'murals'
+              ? <button type="button" className="experience-near-main experience-near-open" aria-label={t.openCard + ': ' + item.title} onClick={() => onOpenMural(item.sourceId)}>{content}</button>
+              : <div className="experience-near-main">{content}</div>}
+            <a className="experience-directions" href={item.mapsUrl} target="_blank" rel="noreferrer" aria-label={t.takeMe + ': ' + item.title}><ArrowUpRight size={20} aria-hidden="true"/></a>
+          </article>;
+        })}</div>
         {!ranked.length && <p>{en ? 'No places found in this category.' : 'Nessun luogo in questa categoria.'}</p>}
         {ranked.length > 5 && <button className="secondary experience-more" onClick={() => setExpanded(v => !v)}>{expanded ? (en ? 'Show less' : 'Mostra meno') : (en ? 'Show all' : 'Mostra tutti')}</button>}
       </>}

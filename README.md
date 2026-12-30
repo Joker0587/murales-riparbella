@@ -540,3 +540,8 @@ Test automatici: npm test. Build: npm run build. I derivati vengono generati anc
 - Pannelli e controlli glass, layout responsive, supporto reduced motion.
 - Nessuna nuova dipendenza, modifica a DB, autenticazione, foto, coordinate o MP3. Analytics mantiene il comportamento precedente.
 - Test: npm test, npm run build; collaudo mobile e reale riproduzione MP3 sulla preview.
+
+### V2.8.1 — Mobile layout fix (preview)
+- Vicino a me: titolo, categoria, distanza e azione Apri scheda in un'unica area cliccabile; indicazioni separate con icona da 44 px. Griglie con colonne flessibili e titoli a capo senza sovrapposizioni.
+- Filtri compatti a capo, isolamento delle regole globali di larghezza dei pulsanti su mobile; protezione analoga per i controlli del player.
+- Nessun cambiamento a dati, logica GPS, audioguide, dipendenze o produzione.

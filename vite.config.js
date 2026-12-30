@@ -41,5 +41,5 @@ function guideServiceWorker() {
 
 export default defineConfig({
   plugins: [react(), guideServiceWorker()],
-  define: { 'import.meta.env.VITE_IMAGE_RELEASE': JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA || '2.8.0') },
+  define: { 'import.meta.env.VITE_IMAGE_RELEASE': JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA || '2.8.1') },
 })
