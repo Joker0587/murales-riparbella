@@ -15,7 +15,8 @@ import NearbyExplorer from './components/NearbyExplorer';
 import Passport from './components/Passport';
 import AudioDock from './components/AudioDock';
 import CollapsibleSection from './components/CollapsibleSection';
-import { ChevronDown, Menu, Map, Maximize2 } from 'lucide-react';
+import { ChevronDown, Menu, Map, Maximize2, WifiOff } from 'lucide-react';
+import OfflinePack, { useOnline } from './components/OfflinePack';
 import VisitExperience from './components/VisitExperience';
 import Favorites, { FavoriteButton } from './components/Favorites';
 import PhotoViewer from './components/PhotoViewer';
@@ -54,6 +55,9 @@ const mapCategoryConfig = {
 
 export default function App() {
   const [language, setLanguage] = useState('it');
+  const online = useOnline();
+  const [schematicMap,setSchematicMap] = useState(false);
+  const offlineMap = !online || schematicMap;
   const [selectedId, setSelectedId] = useState(() => muralIdFromHash(window.location.hash, murals) || murals[0].id);
   const [query, setQuery] = useState('');
   const [isMuralSheetOpen, setIsMuralSheetOpen] = useState(() => Boolean(muralIdFromHash(window.location.hash, murals)));
@@ -424,10 +428,12 @@ export default function App() {
       </header>
 
       <main>
+        {!online && <div className="offline-status-banner" role="status"><WifiOff size={19} aria-hidden="true"/><span>{language === 'en' ? 'Offline mode · saved content is available' : 'Modalità offline · contenuti salvati disponibili'}</span></div>}
         <VisitExperience language={language} murals={murals} items={nearbyItems} visitedIds={visitedIds} label={muralLabel}
           onOpen={openDiscovery} onListen={mural => audioRef.current?.start(mural, language)}
           onVisited={id => setVisitedIds(ids => ids.includes(id) ? ids : [...ids, id])}
           onPassport={() => goToSection('passaporto')} blocked={isMuralSheetOpen || isImmersiveMapOpen || privacyOpen || isFloatingMenuOpen}/>
+        <OfflinePack language={language} online={online}/>
         <NearbyExplorer items={nearbyItems} language={language} t={t} onOpenMural={id => selectMural(id, true)} />
         <CollapsibleSection id="percorso" className="route-section" title={t.route}>
           <div className="text-card">
@@ -489,7 +495,7 @@ export default function App() {
 
           <div className="map-layout map-layout-v11">
             <div className="map-panel">
-              <iframe title={language === 'it' ? 'Mappa murale selezionato' : 'Map of selected mural'} src={embedMapUrl(selectedMural.lat, selectedMural.lng)} loading="lazy"></iframe>
+              {offlineMap ? <div className="offline-map-placeholder"><Map size={32} aria-hidden="true"/><strong>{language === 'en' ? 'Offline map of points' : 'Mappa offline dei punti'}</strong><p>{language === 'en' ? 'View the geographical markers without street tiles.' : 'Visualizza i punti geografici senza cartografia stradale.'}</p><button className="primary" onClick={() => setIsImmersiveMapOpen(true)}>{language === 'en' ? 'Open map' : 'Apri mappa'}</button></div> : <iframe title={language === 'it' ? 'Mappa murale selezionato' : 'Map of selected mural'} src={embedMapUrl(selectedMural.lat, selectedMural.lng)} loading="lazy"></iframe>}
               <div className="selected-map-caption">
                 <strong>{selectedIndex + 1}. {muralLabel(selectedMural, language)}</strong>
                 <span>{selectedMural.address}</span>
@@ -565,10 +571,17 @@ export default function App() {
                   ))}
                 </div>
 
+                <div className="offline-map-controls">
+                  <button type="button" aria-pressed={offlineMap} disabled={!online} onClick={() => setSchematicMap(value=>!value)}>{offlineMap ? (language === 'en' ? 'Point map · offline' : 'Mappa dei punti · offline') : (language === 'en' ? 'Use offline point map' : 'Usa mappa dei punti offline')}</button>
+                  {offlineMap && <small>{language === 'en' ? 'Geographical markers · no streets or walking routes' : 'Punti geografici · senza strade o itinerari pedonali'}</small>}
+                </div>
                 <div className="immersive-map-canvas thematic-map-canvas">
                   <AppErrorBoundary fallback={<p className="map-load-status" role="alert">{language === 'it' ? 'Mappa non disponibile. Chiudi e riprova.' : 'Map unavailable. Close and try again.'}</p>}>
                   <Suspense fallback={<p className="map-load-status" role="status">{language === 'it' ? 'Caricamento mappa…' : 'Loading map…'}</p>}>
                   <ImmersiveThematicMap
+                    offline={offlineMap}
+                    onTilesUnavailable={() => setSchematicMap(true)}
+                    language={language}
                     items={thematicMapItems}
                     selectedKey={thematicSelectedItem?.key || null}
                     onSelect={(key) => {
@@ -836,7 +849,7 @@ export default function App() {
           <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer">{language === 'it' ? 'Offri un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 2.9.0</strong></p>
+        <p><strong>{t.versionLabel} — 2.10.0</strong></p>
       </footer>
       
       <div className={'floating-menu-shell' + (isFloatingMenuOpen ? ' open' : menuHidden && !audioActive ? ' menu-scroll-hidden' : '')}>
@@ -863,6 +876,7 @@ export default function App() {
               {[
                 ['top','⌂','Home'],
                 ['visita','↗',language === 'en' ? 'Visit mode' : 'Modalità visita'],
+                ['offline','↓',language === 'en' ? 'Visit offline' : 'Visita offline'],
                 ['preferiti','♡',language === 'en' ? 'Favourites' : 'Preferiti'],
                 ['vicino','⌖',language === 'en' ? 'Nearby' : 'Vicino a me'],
                 ['mappa','⌖',t.navMap],
@@ -896,6 +910,7 @@ export default function App() {
             <h2 id="privacy-title">{language === 'en' ? 'Your location stays under your control' : 'La tua posizione resta sotto il tuo controllo'}</h2>
             <p>{language === 'en' ? 'Location is requested only when you use a location feature. It is used to show where you are and calculate distances to nearby places. GPS coordinates are not intentionally stored by the app.' : 'La posizione viene richiesta solo quando utilizzi una funzione di localizzazione. Serve a mostrarti dove ti trovi e a calcolare le distanze dai luoghi vicini. Le coordinate GPS non vengono intenzionalmente memorizzate dall’app.'}</p>
             <p>{language === 'en' ? 'Visit progress, favourites, family hunt progress and accessibility preferences may be stored locally in your browser. Vercel Analytics and Speed Insights are used for aggregate usage and performance information.' : 'L’avanzamento della visita, i preferiti, la caccia ai dettagli e le preferenze di accessibilità possono essere salvati localmente nel browser. Vercel Analytics e Speed Insights sono utilizzati per informazioni aggregate su utilizzo e prestazioni.'}</p>
+            <p>{language === 'en' ? 'The optional offline download stores media files on this device. Removing the download leaves your visit progress and favourites unchanged.' : 'Il download offline facoltativo salva i contenuti multimediali sul dispositivo. Rimuoverlo non cancella progressi e preferiti.'}</p>
             {usageEventsEnabled && <p>{language === 'it' ? 'Le interazioni con la guida possono essere conteggiate in forma aggregata, senza inviare coordinate GPS o identificativi personali.' : 'Guide interactions may be counted in aggregate without sending GPS coordinates or personal identifiers.'}</p>}
             <button type="button" className="primary" onClick={() => setPrivacyOpen(false)}>{language === 'en' ? 'Got it' : 'Ho capito'}</button>
           </article>

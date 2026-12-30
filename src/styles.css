@@ -4240,3 +4240,37 @@ main .compact-guide-section{margin-block:12px!important;min-width:0}
 @media (max-width:350px) { .visit-actions { grid-template-columns:minmax(0,1fr); } .visit-next { grid-template-columns:64px minmax(0,1fr); } }
 @media (prefers-reduced-motion:no-preference) { .compact-guide-details[open]>.compact-guide-content { animation:guide-reveal .18s ease-out; } @keyframes guide-reveal { from {opacity:.55;transform:translateY(-3px)} to {opacity:1;transform:none} } }
 @media (prefers-reduced-motion:reduce) { .floating-menu-shell.menu-scroll-hidden:not(:focus-within) .floating-menu-trigger { transform:none; } .visit-progress-track>span { transition:none; } }
+
+/* V2.10 offline: compact status and download controls, no extra scrolling. */
+.offline-status-banner { display:flex; align-items:center; gap:9px; margin:12px 13px 0; padding:10px 13px; color:#735018; background:#fff3d8; border:1px solid #e6d6ad; border-radius:14px; font-size:.84rem; line-height:1.35; }
+.offline-status-banner svg { flex-shrink:0; }
+.offline-panel { display:grid; gap:12px; min-width:0; padding:4px 4px 8px; color:#182230; }
+.offline-lead { display:grid; grid-template-columns:30px minmax(0,1fr); align-items:start; gap:10px; }
+.offline-lead svg { color:#285e51; margin-top:3px; }
+.offline-lead strong { font-size:1rem; line-height:1.3; }
+.offline-lead p,.offline-panel p { margin:4px 0; color:#465363; font-size:.87rem; line-height:1.45; overflow-wrap:anywhere; }
+.offline-choice { display:grid; gap:6px; min-width:0; font-size:.84rem; font-weight:700; color:#334155; }
+.offline-choice select { width:100%; min-width:0; max-width:100%; min-height:44px; border:1px solid #d5ddd7; background:white; border-radius:12px; padding:8px; font:inherit; font-size:1rem; color:#182230; }
+.offline-meter { display:grid; gap:7px; padding:12px; border:1px solid #dce5dc; background:#edf4ed; border-radius:14px; min-width:0; }
+.offline-meter>div:first-child { display:flex; flex-wrap:wrap; gap:5px 12px; justify-content:space-between; align-items:center; font-size:.82rem; }
+.offline-meter strong { display:inline-flex; gap:6px; align-items:center; color:#285e51; }
+.offline-track { height:8px; background:#d4dfd4; overflow:hidden; border-radius:99px; }
+.offline-track>span { display:block; height:100%; background:#285e51; border-radius:inherit; transition:width .18s ease; }
+.offline-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.offline-actions button { min-width:0; width:100%; gap:6px; min-height:44px!important; padding:9px!important; font-size:.87rem!important; white-space:normal; overflow-wrap:anywhere; }
+.offline-actions .offline-download { grid-column:1/-1; }
+.offline-actions svg { flex-shrink:0; }
+.offline-panel small,.offline-panel .offline-note { font-size:.77rem; line-height:1.45; color:#526170; margin:0; }
+.offline-panel .offline-warning { display:flex; align-items:center; gap:5px; color:#8a4c10; }
+.offline-panel .offline-warning svg { flex-shrink:0; }
+.offline-panel .offline-message { background:#f6f1e4; border-radius:10px; padding:9px; }
+.offline-map-placeholder { display:grid; justify-items:center; align-content:center; gap:8px; min-height:200px; padding:20px; background:#edf1e8; text-align:center; color:#285e51; }
+.offline-map-placeholder p { margin:0; color:#465363; font-size:.9rem; }
+.offline-map-placeholder button { width:auto!important; min-height:44px!important; }
+.thematic-map-shell { grid-template-rows:auto auto auto minmax(0,1fr) auto; }
+.offline-map-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:4px 10px; background:#f6f5ee; border-bottom:1px solid #e0e0d6; }
+.offline-map-controls button { background:#e4ece5; color:#285e51; border:1px solid #d7dfd7; padding:6px 10px!important; min-height:44px!important; width:auto!important; border-radius:12px!important; font-size:.8rem!important; }
+.offline-map-controls small { flex:1 1 155px; min-width:0; font-size:.72rem; color:#526170; line-height:1.3; }
+.leaflet-thematic-map.offline-point-map { background-color:#e8eee5; background-image:linear-gradient(#cfd9ce 1px,transparent 1px),linear-gradient(90deg,#cfd9ce 1px,transparent 1px); background-size:48px 48px; }
+@media(max-width:350px) { .offline-actions {grid-template-columns:minmax(0,1fr)} }
+@media(prefers-reduced-motion:reduce) { .offline-track>span {transition:none} }
