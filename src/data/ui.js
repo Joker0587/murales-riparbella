@@ -85,7 +85,7 @@ export const ui = {
     footerMade: 'Web app ideata e realizzata da Francesco Bolognesi',
     footerPurpose: 'per raccontare e valorizzare i murales di Riparbella.',
     footerProject: 'Progetto digitale dedicato al percorso di arte pubblica del borgo, pensato come guida semplice, consultabile da smartphone durante la visita.',
-    supportText: 'Guida gratuita · Se vuoi, puoi sostenere il progetto con un caffè usando il pulsante Ko-fi in basso.',
+    supportText: 'Guida gratuita · Se vuoi, puoi sostenere il progetto con un caffè.',
     rightsText: 'Testi, immagini e opere appartengono ai rispettivi autori e aventi diritto.',
     versionLabel: 'Versione prototipo',
     routeKicker: 'Riparbella si racconta sui muri',

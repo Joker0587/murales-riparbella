@@ -6,6 +6,7 @@ import { ui } from './data/ui';
 import { extraPlaces } from './data/extraPlaces';
 import { getExtraText } from './utils/localization';
 import { navGoogle, navApple, embedMapUrl } from './utils/navigation';
+import { readIds, readFontScale, clampFontScale, savePreference, muralIdFromHash } from './utils/preferences';
 import FoodCard from './components/FoodCard';
 import ImmersiveThematicMap from './components/ImmersiveThematicMap';
 import { SpeedInsights } from '@vercel/speed-insights/react';
@@ -51,23 +52,19 @@ const mapCategoryConfig = {
 
 export default function App() {
   const [language, setLanguage] = useState('it');
-  const [selectedId, setSelectedId] = useState(() => window.location.hash?.replace('#', '') || murals[0].id);
+  const [selectedId, setSelectedId] = useState(() => muralIdFromHash(window.location.hash, murals) || murals[0].id);
   const [query, setQuery] = useState('');
-  const [isMuralSheetOpen, setIsMuralSheetOpen] = useState(false);
+  const [isMuralSheetOpen, setIsMuralSheetOpen] = useState(() => Boolean(muralIdFromHash(window.location.hash, murals)));
   const [isImmersiveMapOpen, setIsImmersiveMapOpen] = useState(false);
   const [isFloatingMenuOpen, setIsFloatingMenuOpen] = useState(false);
-  const [fontScale, setFontScale] = useState(() => Number(localStorage.getItem('riparbellaFontScale') || 1));
+  const [fontScale, setFontScale] = useState(readFontScale);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const audioRef = useRef(null);
   const [mapCategory, setMapCategory] = useState('murals');
   const [mapSelectedKey, setMapSelectedKey] = useState(null);
-  const [familyFoundIds, setFamilyFoundIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('riparbellaFamilyHunt') || '[]');
-    } catch (error) {
-      return [];
-    }
-  });
+  const [familyFoundIds, setFamilyFoundIds] = useState(() =>
+    readIds('riparbellaFamilyHunt', familyHuntItems.map(item => item.id))
+  );
   const [nearestStatus, setNearestStatus] = useState('idle');
   const [nearestResult, setNearestResult] = useState(null);
   const detailsRef = useRef(null);
@@ -77,7 +74,7 @@ export default function App() {
   const t = ui[language];
   const selectedIndex = Math.max(0, murals.findIndex((m) => m.id === selectedId));
   const selectedMural = murals[selectedIndex] || murals[0];
-  const thematicMapItems = (() => {
+  const thematicMapItems = useMemo(() => {
     if (mapCategory === 'beyond') {
       return extraPlaces
         .filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng))
@@ -135,7 +132,7 @@ export default function App() {
       mapsUrl: navGoogle(item.lat, item.lng),
       number: index + 1
     }));
-  })();
+  }, [mapCategory, language]);
 
   const thematicSelectedItem =
     thematicMapItems.find((item) => item.key === mapSelectedKey) ||
@@ -146,13 +143,9 @@ export default function App() {
     setMapCategory(category);
     setMapSelectedKey(null);
   };
-  const [visitedIds, setVisitedIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('riparbellaVisitedMurals') || '[]');
-    } catch (error) {
-      return [];
-    }
-  });
+  const [visitedIds, setVisitedIds] = useState(() =>
+    readIds('riparbellaVisitedMurals', murals.map(item => item.id))
+  );
   const visitedCount = visitedIds.length;
   const progressPercent = Math.round((visitedCount / murals.length) * 100);
 
@@ -169,16 +162,23 @@ export default function App() {
 
   useEffect(() => {
     const onHash = () => {
-      const id = window.location.hash.replace('#', '');
-      if (murals.some((m) => m.id === id)) setSelectedId(id);
+      const id = muralIdFromHash(window.location.hash, murals);
+      if (id) {
+        setSelectedId(id);
+        setIsMuralSheetOpen(true);
+      }
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('riparbellaVisitedMurals', JSON.stringify(visitedIds));
+    savePreference('riparbellaVisitedMurals', JSON.stringify(visitedIds));
   }, [visitedIds]);
+
+  useEffect(() => {
+    savePreference('riparbellaFamilyHunt', JSON.stringify(familyFoundIds));
+  }, [familyFoundIds]);
 
   useEffect(() => {
     if (!isImmersiveMapOpen) return undefined;
@@ -272,18 +272,26 @@ export default function App() {
     );
   };
 
+  const closeMuralSheet = () => {
+    stopNarration();
+    setIsMuralSheetOpen(false);
+    if (muralIdFromHash(window.location.hash, murals)) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  };
+
   const stopNarration = () => {
     audioRef.current?.pause();
     if (audioRef.current) audioRef.current.currentTime = 0;
   };
 
   useEffect(() => {
-    const value = Math.min(1.25, Math.max(0.9, fontScale));
+    const value = clampFontScale(fontScale);
     document.documentElement.style.setProperty('--app-font-scale', value);
-    localStorage.setItem('riparbellaFontScale', String(value));
+    savePreference('riparbellaFontScale', String(value));
   }, [fontScale]);
 
-  const changeFontScale = (delta) => setFontScale(v => Math.round(Math.min(1.25, Math.max(0.9, v + delta)) * 100) / 100);
+  const changeFontScale = (delta) => setFontScale(v => clampFontScale(v + delta));
 
   const goToSection = (id) => {
     setIsFloatingMenuOpen(false);
@@ -303,11 +311,17 @@ export default function App() {
       try {
         await navigator.share({ title, text, url });
         return;
-      } catch (error) {}
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
     }
 
-    await navigator.clipboard?.writeText(url);
-    alert(language === 'it' ? 'Link della scheda copiato.' : 'Card link copied.');
+    try {
+      await navigator.clipboard.writeText(url);
+      alert(language === 'it' ? 'Link della scheda copiato.' : 'Card link copied.');
+    } catch {
+      window.prompt(language === 'it' ? 'Copia il link della scheda:' : 'Copy the card link:', url);
+    }
   };
 
   const goToStep = (index) => {
@@ -456,7 +470,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="route-list">
+            <div id="murales" className="route-list">
               {murals.map((mural, index) => (
                 <article key={mural.id} className={`${selectedId === mural.id ? 'route-stop active' : 'route-stop'} ${isVisited(mural.id) ? 'visited' : ''}`}>
                   <button className="route-stop-main route-stop-main-with-image" onClick={() => selectMural(mural.id, false)}>
@@ -567,9 +581,9 @@ export default function App() {
           )}
 
           {isMuralSheetOpen && (
-            <div className="mural-sheet-overlay" onClick={() => { stopNarration(); setIsMuralSheetOpen(false); }} role="dialog" aria-modal="true">
+            <div className="mural-sheet-overlay" onClick={closeMuralSheet} role="dialog" aria-modal="true">
           <article className="selected-mural-card mural-glass-sheet" ref={detailsRef} onClick={(e) => e.stopPropagation()}>
-            <button className="sheet-close" onClick={() => { stopNarration(); setIsMuralSheetOpen(false); }}>{language === 'it' ? 'Chiudi' : 'Close'}</button>
+            <button className="sheet-close" onClick={closeMuralSheet}>{language === 'it' ? 'Chiudi' : 'Close'}</button>
             <div className="selected-mural-image-wrap">
               <img src={selectedMural.image} alt={selectedMural.title} />
             </div>
@@ -788,9 +802,10 @@ export default function App() {
         <p className="footer-project">{t.footerProject}</p>
         <div className="support-box support-box-small">
           <p>{t.supportText}</p>
+          <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer">{language === 'it' ? 'Offri un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 2.6.1</strong></p>
+        <p><strong>{t.versionLabel} — 2.6.2</strong></p>
       </footer>
       
       <div className={isFloatingMenuOpen ? 'floating-menu-shell open' : 'floating-menu-shell'}>

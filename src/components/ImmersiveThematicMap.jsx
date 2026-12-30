@@ -17,10 +17,37 @@ const categoryFallback = {
   food: '🍴'
 };
 
+function markerIcon(item, active) {
+  const hasImage = Boolean(item.image);
+  const fallback = categoryFallback[item.category] || '•';
+
+  const html = hasImage
+    ? `<div class="leaflet-preview-marker ${escapeHtml(item.category)} ${active ? 'active' : ''}">
+         <img src="${escapeHtml(item.image)}" alt="" />
+       </div>`
+    : `<div class="leaflet-preview-marker icon-only ${escapeHtml(item.category)} ${active ? 'active' : ''}">
+         <span>${escapeHtml(fallback)}</span>
+       </div>`;
+
+  return L.divIcon({
+    className: 'leaflet-preview-marker-wrap',
+    html,
+    iconSize: active ? [58, 58] : [48, 48],
+    iconAnchor: active ? [29, 58] : [24, 48]
+  });
+
+}
+
 export default function ImmersiveThematicMap({ items, selectedKey, onSelect }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
+  const markersRef = useRef(new Map());
+  const lastBoundsRef = useRef(null);
+  const onSelectRef = useRef(onSelect);
+  const selectedRef = useRef(selectedKey);
+  onSelectRef.current = onSelect;
+  selectedRef.current = selectedKey;
 
   const validItems = useMemo(
     () => items.filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng)),
@@ -45,13 +72,16 @@ export default function ImmersiveThematicMap({ items, selectedKey, onSelect }) {
 
     const invalidate = () => map.invalidateSize();
     window.addEventListener('resize', invalidate);
-    setTimeout(invalidate, 80);
+    const timer = setTimeout(invalidate, 80);
 
     return () => {
+      clearTimeout(timer);
       window.removeEventListener('resize', invalidate);
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      markersRef.current.clear();
+      lastBoundsRef.current = null;
     };
   }, []);
 
@@ -61,46 +91,42 @@ export default function ImmersiveThematicMap({ items, selectedKey, onSelect }) {
     if (!map || !layer) return;
 
     layer.clearLayers();
+    markersRef.current.clear();
     if (!validItems.length) return;
 
     validItems.forEach((item) => {
-      const active = selectedKey === item.key;
-      const hasImage = Boolean(item.image);
-      const fallback = categoryFallback[item.category] || '•';
-
-      const html = hasImage
-        ? `<div class="leaflet-preview-marker ${escapeHtml(item.category)} ${active ? 'active' : ''}">
-             <img src="${escapeHtml(item.image)}" alt="" />
-           </div>`
-        : `<div class="leaflet-preview-marker icon-only ${escapeHtml(item.category)} ${active ? 'active' : ''}">
-             <span>${escapeHtml(fallback)}</span>
-           </div>`;
-
-      const icon = L.divIcon({
-        className: 'leaflet-preview-marker-wrap',
-        html,
-        iconSize: active ? [58, 58] : [48, 48],
-        iconAnchor: active ? [29, 58] : [24, 48]
-      });
-
+      const icon = markerIcon(item, selectedRef.current === item.key);
       const marker = L.marker([item.lat, item.lng], {
         icon,
         riseOnHover: true,
         title: item.title
       }).addTo(layer);
 
-      marker.on('click', () => onSelect(item.key));
+      marker.on('click', () => onSelectRef.current(item.key));
+      markersRef.current.set(item.key, { marker, item });
     });
 
-    const bounds = L.latLngBounds(validItems.map((item) => [item.lat, item.lng]));
-    if (validItems.length === 1) {
-      map.setView(bounds.getCenter(), 17, { animate: true });
-    } else {
-      map.fitBounds(bounds.pad(0.16), { animate: true, maxZoom: 17 });
+    // Fit only when the set of geographical points changes, never on a marker tap.
+    const signature = JSON.stringify(validItems.map(item => [item.key, item.lat, item.lng]));
+    if (signature !== lastBoundsRef.current) {
+      lastBoundsRef.current = signature;
+      const bounds = L.latLngBounds(validItems.map(item => [item.lat, item.lng]));
+      if (validItems.length === 1) {
+        map.setView(bounds.getCenter(), 17, { animate: true });
+      } else {
+        map.fitBounds(bounds.pad(0.16), { animate: true, maxZoom: 17 });
+      }
     }
+    const timer = setTimeout(() => map.invalidateSize({ pan: false }), 50);
+    return () => clearTimeout(timer);
+  }, [validItems]);
 
-    setTimeout(() => map.invalidateSize(), 50);
-  }, [validItems, selectedKey, onSelect]);
+  useEffect(() => {
+    for (const [key, { marker, item }] of markersRef.current) {
+      marker.setIcon(markerIcon(item, key === selectedKey));
+      marker.setZIndexOffset(key === selectedKey ? 100 : 0);
+    }
+  }, [selectedKey, validItems]);
 
   return <div ref={containerRef} className="leaflet-thematic-map" />;
 }

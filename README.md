@@ -508,3 +508,14 @@ Ripristinate le 26 tracce MP3 (13 IT + 13 EN) dalla versione locale con voce mig
 
 ### Foto dei nuovi murales — 27 settembre 2026
 Cinque foto originali abbinate alle coordinate nei nomi dei file. Titoli provvisori, descrizioni e tracce audio con voce migliorata mantenuti.
+
+## V2.6.2 — Stability (preview)
+
+- Recupero in caso di errori React e preferenze locali non valide; progressi famiglia/visita persistenti.
+- Mappa: mantiene zoom e posizione quando viene selezionato un marcatore; adatta la vista quando cambia l'insieme dei punti.
+- Menu Murales e link diretti alle schede ripristinati; condivisione con fallback.
+- PWA: shell e asset compilati precalcolati per build; cache immagini limitata; richieste audio/API e mappe esterne escluse dalla cache del service worker.
+- Ko-fi come piccolo link nel footer, senza script flottante.
+- Installazione riproducibile con npm ci e lockfile pubblico esistente; Node.js 24.
+- Nessuna modifica alle 18 opere, ai 26 MP3, alle coordinate, alle foto o ai contenuti turistici.
+- Test: `npm test` e `npm run build`. Il collaudo su dispositivo reale e la verifica Vercel Preview restano necessari. L'audio offline non è garantito.

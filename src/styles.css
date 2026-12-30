@@ -3977,3 +3977,24 @@ button,a{touch-action:manipulation}button:focus-visible,a:focus-visible{outline:
 .new-work-badge { display: inline-block; padding: 4px 9px; border-radius: 99px; background: #f3b431; color: #1f2933; font-size: 11px; font-weight: 800; font-style: normal; letter-spacing: .04em; }
 
 .narration-audio { width: 100%; min-width: 0; margin-top: 12px; }
+
+/* V2.6.2: minimal recovery screen; existing guide styling is unchanged. */
+.app-recovery {
+  max-width: 32rem;
+  margin: 15vh auto;
+  padding: 1.5rem;
+  text-align: center;
+}
+#murales { scroll-margin-top: 16px; }
+.support-kofi-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .5rem .85rem;
+  min-height: 36px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: inherit;
+  font-size: .85rem;
+  text-decoration: none;
+}
