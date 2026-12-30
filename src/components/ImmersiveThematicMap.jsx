@@ -44,10 +44,12 @@ function markerIcon(item, active) {
 
 }
 
-export default function ImmersiveThematicMap({ items, selectedKey, onSelect }) {
+export default function ImmersiveThematicMap({ items, selectedKey, onSelect, offline = false, onTilesUnavailable, language }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
+  const tileErrorRef = useRef(onTilesUnavailable);
+  tileErrorRef.current = onTilesUnavailable;
   const markersRef = useRef(new Map());
   const lastBoundsRef = useRef(null);
   const onSelectRef = useRef(onSelect);
@@ -68,11 +70,6 @@ export default function ImmersiveThematicMap({ items, selectedKey, onSelect }) {
       attributionControl: true
     }).setView([43.3647, 10.5997], 16);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 20,
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
@@ -90,6 +87,18 @@ export default function ImmersiveThematicMap({ items, selectedKey, onSelect }) {
       lastBoundsRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || offline) return;
+    let errors=0;
+    const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom:20, attribution:'&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    tiles.on('tileerror', () => {if(++errors >= 3) tileErrorRef.current?.();});
+    tiles.on('tileload', () => {errors=0;});
+    return () => { tiles.off(); if(map.hasLayer(tiles)) map.removeLayer(tiles); };
+  },[offline]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -138,5 +147,5 @@ export default function ImmersiveThematicMap({ items, selectedKey, onSelect }) {
     }
   }, [selectedKey, validItems]);
 
-  return <div ref={containerRef} className="leaflet-thematic-map" />;
+  return <div ref={containerRef} className={'leaflet-thematic-map' + (offline ? ' offline-point-map' : '')} aria-label={offline ? (language === 'en' ? 'Geographical point map, no street tiles' : 'Mappa geografica dei punti, senza strade') : undefined}/>;
 }
