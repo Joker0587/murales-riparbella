@@ -545,3 +545,10 @@ Test automatici: npm test. Build: npm run build. I derivati vengono generati anc
 - Vicino a me: titolo, categoria, distanza e azione Apri scheda in un'unica area cliccabile; indicazioni separate con icona da 44 px. Griglie con colonne flessibili e titoli a capo senza sovrapposizioni.
 - Filtri compatti a capo, isolamento delle regole globali di larghezza dei pulsanti su mobile; protezione analoga per i controlli del player.
 - Nessun cambiamento a dati, logica GPS, audioguide, dipendenze o produzione.
+
+### V2.8.2 — Compact Experience (preview)
+- Menu unico a scomparsa; nella testata restano Mappa e Menu. Voci del menu aprono la sezione corrispondente e chiudono il pannello.
+- Percorso, consigli, progetto, oltre i murales, famiglie, parcheggi e dove fermarsi sono contenuti a espansione, chiusi all'avvio.
+- Oltre i murales: elenco di titoli a scomparsa, contenuti e foto originali accessibili al tocco. Link diretti alle sezioni conservati.
+- Mappa, ricerca vicina, passaporto, audioguide e dati invariati. Nessuna nuova dipendenza.
+- Anche l'elenco delle 18 opere con i filtri è sotto il titolo Collezioni dei murales; la mappa resta visibile e il menu Murales apre direttamente l'elenco.

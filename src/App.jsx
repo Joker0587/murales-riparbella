@@ -14,6 +14,8 @@ import AppErrorBoundary from './components/AppErrorBoundary';
 import NearbyExplorer from './components/NearbyExplorer';
 import Passport from './components/Passport';
 import AudioDock from './components/AudioDock';
+import CollapsibleSection from './components/CollapsibleSection';
+import { ChevronDown, Menu, Map } from 'lucide-react';
 import { collectionYear, filterCollection, distanceKm } from './utils/experience';
 const ImmersiveThematicMap = lazy(() => import('./components/ImmersiveThematicMap'));
 import { SpeedInsights } from '@vercel/speed-insights/react';
@@ -289,10 +291,31 @@ export default function App() {
 
   const goToSection = (id) => {
     setIsFloatingMenuOpen(false);
+    const target = document.getElementById(id);
+    const disclosure = target?.querySelector(':scope > .compact-guide-details');
+    if (disclosure) disclosure.open = true;
     window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
     }, 40);
   };
+
+  useEffect(() => {
+    if (!isFloatingMenuOpen) return;
+    const escape = event => { if (event.key === 'Escape') setIsFloatingMenuOpen(false); };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [isFloatingMenuOpen]);
+
+  useEffect(() => {
+    function revealHashSection() {
+      const target = document.getElementById(window.location.hash.slice(1));
+      const disclosure = target?.querySelector(':scope > .compact-guide-details');
+      if (disclosure) disclosure.open = true;
+    }
+    revealHashSection();
+    window.addEventListener('hashchange', revealHashSection);
+    return () => window.removeEventListener('hashchange', revealHashSection);
+  }, []);
 
   const shareMural = async (mural = selectedMural) => {
     const url = `${window.location.origin}${window.location.pathname}#${mural.id}`;
@@ -340,11 +363,9 @@ export default function App() {
             <p className="kicker">{t.heroKicker}</p>
             <h1>{t.title}</h1>
             <p className="subtitle">{t.subtitle}</p>
-            <div className="hero-quick-links">
-              <a href="#mappa" onClick={(e) => { e.preventDefault(); document.getElementById('mappa')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{t.navMap}</a>
-              <a href="#parcheggi" onClick={(e) => { e.preventDefault(); document.getElementById('parcheggi')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{t.navParking}</a>
-              <a href="#oltre-murales" onClick={(e) => { e.preventDefault(); document.getElementById('oltre-murales')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{t.navBeyond}</a>
-              <a href="#dove-fermarsi" onClick={(e) => { e.preventDefault(); document.getElementById('dove-fermarsi')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{t.navFood}</a>
+            <div className="compact-hero-actions">
+              <button type="button" onClick={() => goToSection('mappa')}><Map size={19} aria-hidden="true"/>{t.navMap}</button>
+              <button type="button" aria-expanded={isFloatingMenuOpen} aria-controls="app-navigation" onClick={() => setIsFloatingMenuOpen(v => !v)}><Menu size={19} aria-hidden="true"/>{language === 'en' ? 'Menu' : 'Menu'}</button>
             </div>
             <div className="nearest-mural-action">
               <button type="button" onClick={findNearestMural} disabled={nearestStatus === 'loading'}>
@@ -369,22 +390,14 @@ export default function App() {
 
       <main>
         <NearbyExplorer items={nearbyItems} language={language} t={t} onOpenMural={id => selectMural(id, true)} />
-        <section className="section route-section">
-          <div className="section-heading">
-            <p className="kicker">{t.routeKicker}</p>
-            <h2>{t.route}</h2>
-          </div>
+        <CollapsibleSection id="percorso" className="route-section" title={t.route}>
           <div className="text-card">
             <p>{t.routeText}</p>
             <p>{t.routeText2}</p>
           </div>
-        </section>
+        </CollapsibleSection>
 
-        <section className="section tips-section">
-          <div className="section-heading">
-            <p className="kicker">{t.beforeStartKicker}</p>
-            <h2>{t.visitTipsTitle}</h2>
-          </div>
+        <CollapsibleSection id="consigli" className="tips-section" title={t.visitTipsTitle}>
           <div className="tips-grid">
             <article className="tip-card">
               <strong>{t.visitCard1Title}</strong>
@@ -403,20 +416,16 @@ export default function App() {
               <span>{t.visitCard4Text}</span>
             </article>
           </div>
-        </section>
+        </CollapsibleSection>
 
         <Passport murals={murals} visitedIds={visitedIds} onOpen={id => selectMural(id, true)} onReset={resetVisited} language={language} label={muralLabel}/>
 
-        <section className="section project-section">
-          <div className="section-heading">
-            <p className="kicker">{t.projectKicker}</p>
-            <h2>{t.projectTitle}</h2>
-          </div>
+        <CollapsibleSection id="progetto" className="project-section" title={t.projectTitle}>
           <div className="text-card">
             <p>{t.projectText1}</p>
             <p>{t.projectText2}</p>
           </div>
-        </section>
+        </CollapsibleSection>
 
 
         <section id="mappa" className="section map-section" ref={mapRef}>
@@ -447,9 +456,15 @@ export default function App() {
               </div>
             </div>
 
-            <div id="murales" className="route-list">
+            <div id="murales" className="compact-map-list">
+              <details className="compact-guide-details">
+                <summary className="compact-guide-summary">
+                  <h2>{language === 'en' ? 'Artwork collections' : 'Collezioni dei murales'}</h2>
+                  <span className="compact-guide-count">{murals.length}</span>
+                  <ChevronDown size={22} aria-hidden="true" className="compact-guide-chevron"/>
+                </summary>
+                <div className="compact-guide-content route-list">
               <div className="experience-collection">
-                <h3>{language === 'en' ? 'Artwork collections' : 'Collezioni dei murales'}</h3>
                 <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={language === 'en' ? 'Search artworks' : 'Cerca un’opera'} aria-label={language === 'en' ? 'Search artworks' : 'Cerca un’opera'}/>
                 <div className="experience-collection-selects">
                   <label>{language === 'en' ? 'Year' : 'Anno'}<select value={collectionYearFilter} onChange={e => setCollectionYearFilter(e.target.value)}><option value="">{language === 'en' ? 'All years' : 'Tutti gli anni'}</option>{collectionYears.map(year => <option key={year}>{year}</option>)}</select></label>
@@ -478,6 +493,8 @@ export default function App() {
                 </article>
               ); })}
               {!filteredMurals.length && <p>{language === 'en' ? 'No matching artworks.' : 'Nessuna opera corrispondente.'}</p>}
+                </div>
+              </details>
             </div>
           </div>
 
@@ -647,28 +664,25 @@ export default function App() {
           )}
         </section>
 
-        <section id="oltre-murales" className="section extra-places-section">
-          <div className="section-heading">
-            <p className="kicker">{t.extraKicker}</p>
-            <h2>{t.extraTitle}</h2>
-          </div>
+        <CollapsibleSection id="oltre-murales" className="extra-places-section" title={t.extraTitle} count={extraPlaces.length}>
           <div className="text-card">
             <p>{t.extraIntro}</p>
           </div>
 
           <div className="extra-places-grid">
             {extraPlaces.map((place) => (
-              <article className="extra-place-card" key={place.id}>
+              <details className="extra-place-card compact-place-details" key={place.id}>
+                <summary className="compact-place-summary">
+                  <span><small>{getExtraText(place, 'category', language)}</small><strong>{getExtraText(place, 'title', language)}</strong></span>
+                  <ChevronDown size={20} aria-hidden="true" className="compact-guide-chevron"/>
+                </summary>
+                <div className="compact-place-content">
                 {place.image && (
                   <div className="extra-place-image">
                     <GuideImage src={place.image} alt={getExtraText(place, 'title', language)} loading="lazy" sizes="(max-width: 700px) 100vw, 420px" />
                   </div>
                 )}
-                <div className="extra-place-head">
-                  <p className="type">{getExtraText(place, 'category', language)}</p>
-                  <h3>{getExtraText(place, 'title', language)}</h3>
-                  <p className="address">⌖ {place.address}</p>
-                </div>
+                <p className="address">⌖ {place.address}</p>
                 <p className="extra-place-intro">{getExtraText(place, 'intro', language)}</p>
                 <details>
                   <summary>{t.readStory}</summary>
@@ -682,16 +696,13 @@ export default function App() {
                   <a href={navApple(place.lat, place.lng)} target="_blank" rel="noreferrer" className="secondary link">Apple Maps</a>
                   {place.website && <a href={place.website} target="_blank" rel="noreferrer" className="secondary link">{language === 'it' ? 'Sito web' : 'Website'}</a>}
                 </div>
-              </article>
+                </div>
+              </details>
             ))}
           </div>
-        </section>
+        </CollapsibleSection>
 
-        <section className="section family-section">
-          <div className="section-heading">
-            <p className="kicker">{t.familyKicker}</p>
-            <h2>{t.familyTitle}</h2>
-          </div>
+        <CollapsibleSection id="famiglie" className="family-section" title={t.familyTitle}>
 
           <div className="text-card family-card interactive-family-card">
             <div className="family-hunt-head">
@@ -741,13 +752,9 @@ export default function App() {
               </button>
             )}
           </div>
-        </section>
+        </CollapsibleSection>
 
-        <section className="section practical" id="parcheggi">
-          <div className="section-heading">
-            <p className="kicker">{language === 'it' ? 'Arrivare e ripartire' : 'Arriving and departing'}</p>
-            <h2>{t.parking}</h2>
-          </div>
+        <CollapsibleSection id="parcheggi" className="practical" title={t.parking} count={parkingSpots.length}>
           <div className="practical-grid">
             {parkingSpots.map((spot) => (
               <article className="info-card" key={spot.name}>
@@ -761,13 +768,9 @@ export default function App() {
               </article>
             ))}
           </div>
-        </section>
+        </CollapsibleSection>
 
-                        <section className="section practical food-section" id="dove-fermarsi">
-          <div className="section-heading">
-            <p className="kicker">{t.foodKicker}</p>
-            <h2>{t.food}</h2>
-          </div>
+                        <CollapsibleSection id="dove-fermarsi" className="practical food-section" title={t.food} count={placesToEat.length}>
           <div className="text-card food-intro">
             <p>{t.foodIntro}</p>
           </div>
@@ -775,7 +778,7 @@ export default function App() {
             {placesToEat.map((place) => <FoodCard key={place.name} place={place} t={t} language={language} />)}
           </div>
           <p className="disclaimer">{t.infoDisclaimer}</p>
-        </section>
+        </CollapsibleSection>
       </main>
 
 
@@ -788,7 +791,7 @@ export default function App() {
           <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer">{language === 'it' ? 'Offri un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 2.8.1</strong></p>
+        <p><strong>{t.versionLabel} — 2.8.2</strong></p>
       </footer>
       
       <div className={isFloatingMenuOpen ? 'floating-menu-shell open' : 'floating-menu-shell'}>
@@ -797,6 +800,7 @@ export default function App() {
           className="floating-menu-trigger"
           onClick={() => setIsFloatingMenuOpen((open) => !open)}
           aria-expanded={isFloatingMenuOpen}
+          aria-controls="app-navigation"
           aria-label={language === 'en' ? 'Open navigation menu' : 'Apri menu di navigazione'}
         >
           <span className="floating-menu-trigger-icon" aria-hidden="true">{isFloatingMenuOpen ? '×' : '☰'}</span>
@@ -810,29 +814,21 @@ export default function App() {
               onClick={() => setIsFloatingMenuOpen(false)}
               aria-label={language === 'en' ? 'Close menu' : 'Chiudi menu'}
             />
-            <nav className="floating-menu-panel" aria-label={language === 'en' ? 'Quick navigation' : 'Navigazione rapida'}>
-              <button type="button" onClick={() => goToSection('top')}>
-                <span aria-hidden="true">⌂</span>
-                <strong>Home</strong>
-              </button>
-              <button type="button" onClick={() => goToSection('murales')}>
-                <span aria-hidden="true">🎨</span>
-                <strong>{language === 'en' ? 'Murals' : 'Murales'}</strong>
-              </button>
-              <button type="button" onClick={() => goToSection('mappa')}>
-                <span aria-hidden="true">⌖</span>
-                <strong>{language === 'en' ? 'Map' : 'Mappa'}</strong>
-              </button>
-              <button type="button" onClick={() => goToSection('oltre-murales')}>
-                <span aria-hidden="true">✦</span>
-                <strong>{language === 'en' ? 'Beyond' : 'Oltre'}</strong>
-              </button>
-              <button type="button" onClick={() => goToSection('dove-fermarsi')}>
-                <span aria-hidden="true">🍴</span>
-                <strong>{language === 'en' ? 'Food & drink' : 'Dove fermarsi'}</strong>
-              </button>
-              <button type="button" onClick={() => goToSection('vicino')}><span aria-hidden="true">⌖</span><strong>{language === 'en' ? 'Nearby' : 'Vicino a me'}</strong></button>
-              <button type="button" onClick={() => goToSection('passaporto')}><span aria-hidden="true">✦</span><strong>{language === 'en' ? 'Passport' : 'Passaporto'}</strong></button>
+            <nav id="app-navigation" className="floating-menu-panel compact-app-menu" aria-label={language === 'en' ? 'Quick navigation' : 'Navigazione rapida'}>
+              {[
+                ['top','⌂','Home'],
+                ['vicino','⌖',language === 'en' ? 'Nearby' : 'Vicino a me'],
+                ['mappa','⌖',t.navMap],
+                ['murales','🎨',language === 'en' ? 'Murals' : 'Murales'],
+                ['passaporto','✦',language === 'en' ? 'Passport' : 'Passaporto'],
+                ['percorso','↗',t.route],
+                ['consigli','ℹ',t.visitTipsTitle],
+                ['oltre-murales','✦',t.extraTitle],
+                ['famiglie','★',t.familyTitle],
+                ['parcheggi','P',t.parking],
+                ['dove-fermarsi','🍴',t.food],
+                ['progetto','✧',t.projectTitle]
+              ].map(([id, icon, label]) => <button key={id} type="button" onClick={() => goToSection(id)}><span aria-hidden="true">{icon}</span><strong>{label}</strong></button>)}
               <div className="floating-accessibility-tools">
                 <button type="button" onClick={() => changeFontScale(-0.1)} aria-label={language === 'it' ? 'Riduci dimensione testo' : 'Decrease text size'}>A−</button>
                 <button type="button" onClick={() => changeFontScale(0.1)} aria-label={language === 'it' ? 'Aumenta dimensione testo' : 'Increase text size'}>A+</button>
