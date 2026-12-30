@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Stamp, Check, Share2, Download } from 'lucide-react';
 import GuideImage from './GuideImage';
 import { passportProgress } from '../utils/experience';
+import { visitMilestones } from '../utils/interactive';
 
 export default function Passport({ murals, visitedIds, onOpen, onReset, language, label }) {
   const en = language === 'en';
@@ -38,6 +39,7 @@ export default function Passport({ murals, visitedIds, onOpen, onReset, language
       <div className="experience-passport-head"><div className="experience-icon"><Stamp size={25} aria-hidden="true"/></div><div><strong>{count} / {total} {en ? 'artworks visited' : 'opere visitate'}</strong><p>{en ? 'Collect a stamp for each artwork you mark as visited.' : 'Colleziona un timbro per ogni opera che segni come visitata.'}</p></div><b>{percent}%</b></div>
       <div className="progress-meter" role="progressbar" aria-label={title} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><span style={{width:percent+'%'}}/></div>
       <button className="secondary experience-more" onClick={() => setExpanded(v => !v)} aria-expanded={expanded}>{expanded ? (en ? 'Hide stamps' : 'Nascondi timbri') : (en ? 'View my stamps' : 'Guarda i miei timbri')}</button>
+      {expanded && <div className="passport-milestones" aria-label={en ? 'Milestones' : 'Traguardi'}>{visitMilestones(total).map((goal,i) => <span key={goal} className={count >= goal ? 'reached' : ''}>{count >= goal ? <Check size={16}/> : <Stamp size={16}/>}<span>{i === 0 ? (en ? 'First discovery' : 'Prima scoperta') : goal === total ? (en ? 'Explorer' : 'Esploratore') : (en ? 'Halfway' : 'A metà strada')} · {goal}/{total}</span></span>)}</div>}
       {expanded && <div className="passport-grid">{murals.map(mural => { const seen = visitedIds.includes(mural.id); return <button key={mural.id} className={'passport-stamp ' + (seen ? 'collected' : '')} onClick={() => onOpen(mural.id)} aria-label={label(mural, language) + ' — ' + (seen ? (en ? 'Visited' : 'Visitata') : (en ? 'Not visited' : 'Da visitare'))}><GuideImage src={mural.image} alt="" variant="thumb" loading="lazy"/><span className="passport-stamp-icon">{seen ? <Check size={16}/> : <Stamp size={16}/>}</span><strong>{label(mural, language)}</strong></button>; })}</div>}
       {complete && <div className="passport-complete" role="status"><h3>{en ? 'You did it!' : 'Ce l’hai fatta!'}</h3><p>{en ? 'All artworks are marked as visited. Keep a personal souvenir of your journey.' : 'Hai segnato tutte le opere come visitate. Conserva un ricordo personale del percorso.'}</p><div className="button-row"><button className="primary" onClick={download}><Download size={18}/> {en ? 'Certificate' : 'Attestato'}</button><button className="secondary" onClick={share}><Share2 size={18}/> {en ? 'Share' : 'Condividi'}</button></div>{message && <p>{message}</p>}</div>}
       {count > 0 && <button className="passport-reset" onClick={() => {if (window.confirm(en ? 'Reset all visit stamps?' : 'Azzerare tutti i timbri della visita?')) onReset();}}>{en ? 'Reset passport' : 'Azzera passaporto'}</button>}

@@ -552,3 +552,11 @@ Test automatici: npm test. Build: npm run build. I derivati vengono generati anc
 - Oltre i murales: elenco di titoli a scomparsa, contenuti e foto originali accessibili al tocco. Link diretti alle sezioni conservati.
 - Mappa, ricerca vicina, passaporto, audioguide e dati invariati. Nessuna nuova dipendenza.
 - Anche l'elenco delle 18 opere con i filtri è sotto il titolo Collezioni dei murales; la mappa resta visibile e il menu Murales apre direttamente l'elenco.
+
+## V2.9 Interactive Experience (preview branch)
+
+- Modalità visita: una tappa non visitata alla volta, scelta manuale della più vicina se la posizione è attiva; Google Maps/Apple Maps con indicazioni a piedi. Le distanze interne sono in linea d'aria, non un itinerario calcolato.
+- Avvisi in-app entro 60 m, con precisione GPS non superiore a 50 m e rilevamento recente; opt-in esplicito, pausa in background, nessuna posizione salvata o trasmessa da questa funzione. Una segnalazione per luogo per sessione e almeno 45 secondi fra avvisi.
+- Preferiti offline nel browser (murales e Oltre i murales), senza login; immagini a schermo intero, menu mobile che si ritrae durante lo scorrimento, traguardi nel passaporto, replay audioguida.
+- Nessuna nuova dipendenza, modifica al database, configurazione Vercel o produzione. I contenuti e la correzione della griglia famiglia V2.8.2 sono conservati.
+- Collaudo da smartphone: visita manuale senza GPS, autorizzazione/rifiuto GPS, pausa/ritorno in primo piano, avvisi in prossimità, preferiti persistenti, foto/chiusura, menu e audioguida, italiano/inglese, testo ingrandito.
