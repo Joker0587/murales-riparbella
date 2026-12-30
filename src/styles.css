@@ -4112,3 +4112,58 @@ main .compact-guide-section{margin-block:12px!important;min-width:0}
 .compact-map-list{min-width:0;align-self:start;scroll-margin-top:16px}
 .compact-map-list .route-list{margin:0;min-width:0}
 .compact-map-list .experience-collection{box-shadow:none;padding:12px}
+
+/* Family hunt: responsive cards, including larger accessibility text. */
+.interactive-family-card,
+.interactive-family-card .family-hunt-head,
+.interactive-family-card .interactive-hunt-grid {
+  min-width: 0;
+  max-width: 100%;
+}
+.interactive-family-card .hunt-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  justify-content: stretch !important;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 54px !important;
+  padding: 8px 10px !important;
+  text-align: left !important;
+  white-space: normal;
+  font-size: .95rem !important;
+  line-height: 1.35;
+}
+.interactive-family-card .hunt-item > span {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.interactive-family-card .hunt-item > .hunt-check {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #aeb8b1;
+  border-radius: 8px;
+  font-size: .9rem;
+  font-weight: 900;
+}
+.interactive-family-card .hunt-item.found > .hunt-check {
+  background: #2f6d3b;
+  border-color: #2f6d3b;
+  color: #fff;
+}
+@media (max-width: 760px) {
+  .interactive-family-card .interactive-hunt-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, calc((100% - 8px) / 2))), 1fr));
+    gap: 8px;
+  }
+}
