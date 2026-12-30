@@ -5,7 +5,7 @@ const PREFIX = 'riparbella-';
 const SHELL = PREFIX + BUILD_ID + '-shell';
 const IMAGES = PREFIX + BUILD_ID + '-images';
 const CORE = ['/', '/manifest.webmanifest', '/pwa-icon.svg', ...BUILD_ASSETS];
-const MAX_IMAGES = 40;
+const MAX_IMAGES = 80;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -74,16 +74,26 @@ self.addEventListener('fetch', event => {
   }
   if (url.pathname.startsWith('/images/')) {
     event.respondWith((async () => {
-      // Prefer fresh images, with cached images as the offline fallback.
-      const cache = await caches.open(IMAGES);
+      // Versioned WebP derivatives are immutable for this release. Original
+      // photos stay network-first to preserve fresh source images.
+      let cache;
+      try { cache = await caches.open(IMAGES); } catch { return fetch(request); }
+      if (url.pathname.startsWith('/images/optimized/') && url.searchParams.has('v')) {
+        const existing = await cache.match(request).catch(() => undefined);
+        if (existing) return existing;
+      }
       try {
         const response = await fetch(request);
-        if (canCache(response)) await storeImage(cache, request, response.clone());
+        if (canCache(response)) {
+          const pending = storeImage(cache, request, response.clone());
+          // Do not block photo rendering on an IndexedDB/cache write.
+          event.waitUntil(pending);
+        }
         if (response.ok || response.status < 500) return response;
       } catch {
         // Use the last successful image when offline.
       }
-      return (await cache.match(request)) || new Response('', { status: 503 });
+      return (await cache.match(request).catch(() => undefined)) || new Response('', { status: 503 });
     })());
   }
 });

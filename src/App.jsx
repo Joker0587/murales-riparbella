@@ -1,14 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { murals } from './data/murals';
 import { parkingSpots } from './data/parkingSpots';
 import { placesToEat } from './data/placesToEat';
 import { ui } from './data/ui';
+import { guideEvent, usageEventsEnabled } from './utils/usage';
 import { extraPlaces } from './data/extraPlaces';
 import { getExtraText } from './utils/localization';
 import { navGoogle, navApple, embedMapUrl } from './utils/navigation';
 import { readIds, readFontScale, clampFontScale, savePreference, muralIdFromHash } from './utils/preferences';
 import FoodCard from './components/FoodCard';
-import ImmersiveThematicMap from './components/ImmersiveThematicMap';
+import GuideImage from './components/GuideImage';
+import AppErrorBoundary from './components/AppErrorBoundary';
+const ImmersiveThematicMap = lazy(() => import('./components/ImmersiveThematicMap'));
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
 
@@ -41,6 +44,9 @@ const distanceKm = (from, to) => {
 };
 
 
+const muralLabel = (mural, language) => language === 'en' && mural.pending ? mural.title.replace('Nuova opera', 'New artwork') : mural.title;
+const newBadge = (badge, language) => language === 'en' && badge === 'NOVITÀ 2026' ? 'NEW FOR 2026' : badge;
+
 const mapCategoryConfig = {
   murals: { icon: '🎨', labelKey: 'mapFilterMurals' },
   beyond: { icon: '✦', labelKey: 'mapFilterBeyond' },
@@ -60,6 +66,7 @@ export default function App() {
   const [fontScale, setFontScale] = useState(readFontScale);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const audioRef = useRef(null);
+  const [failedAudio, setFailedAudio] = useState(null);
   const [mapCategory, setMapCategory] = useState('murals');
   const [mapSelectedKey, setMapSelectedKey] = useState(null);
   const [familyFoundIds, setFamilyFoundIds] = useState(() =>
@@ -72,8 +79,10 @@ export default function App() {
   const mapRef = useRef(null);
 
   const t = ui[language];
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
   const selectedIndex = Math.max(0, murals.findIndex((m) => m.id === selectedId));
   const selectedMural = murals[selectedIndex] || murals[0];
+  const audioSource = language === 'en' ? selectedMural.audioEn : selectedMural.audioIt;
   const thematicMapItems = useMemo(() => {
     if (mapCategory === 'beyond') {
       return extraPlaces
@@ -95,8 +104,8 @@ export default function App() {
       return parkingSpots.map((item, index) => ({
         key: `parking-${index}`,
         category: 'parking',
-        title: item.name,
-        subtitle: item.note,
+        title: getExtraText(item, 'name', language),
+        subtitle: getExtraText(item, 'note', language),
         image: null,
         lat: item.lat,
         lng: item.lng,
@@ -123,8 +132,8 @@ export default function App() {
       key: `mural-${item.id}`,
       sourceId: item.id,
       category: 'murals',
-      title: item.title,
-      subtitle: item.pending ? item.it : item.address,
+      title: muralLabel(item, language),
+      subtitle: item.pending ? (language === 'en' ? item.en : item.it) : item.address,
       badge: item.badge,
       image: item.image,
       lat: item.lat,
@@ -200,7 +209,10 @@ export default function App() {
   const selectMural = (id, scroll = true) => {
     setSelectedId(id);
     window.history.replaceState(null, '', `#${id}`);
-    if (scroll) setIsMuralSheetOpen(true);
+    if (scroll) {
+      setIsMuralSheetOpen(true);
+      guideEvent('mural_open', { mural: id, language });
+    }
   };
 
   const toggleVisited = (id = selectedMural.id) => {
@@ -302,10 +314,10 @@ export default function App() {
 
   const shareMural = async (mural = selectedMural) => {
     const url = `${window.location.origin}${window.location.pathname}#${mural.id}`;
-    const title = `${mural.title} — Murales di Riparbella`;
+    const title = `${muralLabel(mural, language)} — Murales di Riparbella`;
     const text = language === 'it'
-      ? `Scopri il murale "${mural.title}" nel percorso dei murales di Riparbella.`
-      : `Discover the mural "${mural.title}" on the Riparbella mural route.`;
+      ? `Scopri il murale "${muralLabel(mural, language)}" nel percorso dei murales di Riparbella.`
+      : `Discover the mural "${muralLabel(mural, language)}" on the Riparbella mural route.`;
 
     if (navigator.share) {
       try {
@@ -336,8 +348,8 @@ export default function App() {
         <nav className="topbar">
           <div className="brand">Riparbella Murales</div>
           <div className="lang">
-            <button onClick={() => setLanguage('it')} className={language === 'it' ? 'active' : ''}>ITA</button>
-            <button onClick={() => setLanguage('en')} className={language === 'en' ? 'active' : ''}>ENG</button>
+            <button onClick={() => { setLanguage('it'); guideEvent('language_change', { language: 'it' }); }} className={language === 'it' ? 'active' : ''}>ITA</button>
+            <button onClick={() => { setLanguage('en'); guideEvent('language_change', { language: 'en' }); }} className={language === 'en' ? 'active' : ''}>ENG</button>
           </div>
         </nav>
 
@@ -359,7 +371,7 @@ export default function App() {
               </button>
               {nearestStatus === 'ready' && nearestResult && (
                 <p>
-                  {t.nearestFound}: <strong>{nearestResult.mural.title}</strong>
+                  {t.nearestFound}: <strong>{muralLabel(nearestResult.mural, language)}</strong>
                   {' · '}
                   {nearestResult.distance < 1
                     ? `${Math.max(1, Math.round(nearestResult.distance * 1000))} m`
@@ -369,7 +381,7 @@ export default function App() {
               {nearestStatus === 'error' && <p className="nearest-error">{t.nearestError}</p>}
             </div>
           </div>
-          <img src="/images/memoria-desiderio.jpg" alt="Murales Memoria e desiderio" className="hero-image hero-image-v22" />
+          <GuideImage src="/images/memoria-desiderio.jpg" alt="Murales Memoria e desiderio" className="hero-image hero-image-v22" variant="detail" fetchPriority="high" sizes="(max-width: 700px) 100vw, 50vw" />
         </div>
       </header>
 
@@ -392,19 +404,19 @@ export default function App() {
           </div>
           <div className="tips-grid">
             <article className="tip-card">
-              <strong>45/60 min</strong>
+              <strong>{t.visitCard1Title}</strong>
               <span>{t.visitCard1Text}</span>
             </article>
             <article className="tip-card">
-              <strong>Percorso a piedi</strong>
+              <strong>{t.visitCard2Title}</strong>
               <span>{t.visitCard2Text}</span>
             </article>
             <article className="tip-card">
-              <strong>Scarpe comode</strong>
+              <strong>{t.visitCard3Title}</strong>
               <span>{t.visitCard3Text}</span>
             </article>
             <article className="tip-card">
-              <strong>Rispetto</strong>
+              <strong>{t.visitCard4Title}</strong>
               <span>{t.visitCard4Text}</span>
             </article>
           </div>
@@ -424,7 +436,7 @@ export default function App() {
               <span style={{ width: `${progressPercent}%` }}></span>
             </div>
             <div className="progress-actions">
-              <button className="primary" onClick={() => toggleVisited(selectedMural.id)}>{isVisited(selectedMural.id) ? 'Segna come da rivedere' : 'Segna tappa vista'}</button>
+              <button className="primary" onClick={() => toggleVisited(selectedMural.id)}>{isVisited(selectedMural.id) ? (language === 'it' ? 'Segna come da rivedere' : 'Mark as not seen') : t.markSeen}</button>
               <button className="secondary" onClick={resetVisited}>{t.clearRoute}</button>
             </div>
           </div>
@@ -451,7 +463,7 @@ export default function App() {
           <div className="map-intro-card">
             <p>{t.mapIntro}</p>
             <div className="map-intro-actions">
-              <button className="primary immersive-map-launch" onClick={() => setIsImmersiveMapOpen(true)}>
+              <button className="primary immersive-map-launch" onClick={() => { setIsImmersiveMapOpen(true); guideEvent('map_open', { category: mapCategory, language }); }}>
                 <span aria-hidden="true">⌖</span>
                 {t.openImmersiveMap}
               </button>
@@ -463,9 +475,9 @@ export default function App() {
 
           <div className="map-layout map-layout-v11">
             <div className="map-panel">
-              <iframe title="Mappa murale selezionato" src={embedMapUrl(selectedMural.lat, selectedMural.lng)} loading="lazy"></iframe>
+              <iframe title={language === 'it' ? 'Mappa murale selezionato' : 'Map of selected mural'} src={embedMapUrl(selectedMural.lat, selectedMural.lng)} loading="lazy"></iframe>
               <div className="selected-map-caption">
-                <strong>{selectedIndex + 1}. {selectedMural.title}</strong>
+                <strong>{selectedIndex + 1}. {muralLabel(selectedMural, language)}</strong>
                 <span>{selectedMural.address}</span>
               </div>
             </div>
@@ -475,12 +487,12 @@ export default function App() {
                 <article key={mural.id} className={`${selectedId === mural.id ? 'route-stop active' : 'route-stop'} ${isVisited(mural.id) ? 'visited' : ''}`}>
                   <button className="route-stop-main route-stop-main-with-image" onClick={() => selectMural(mural.id, false)}>
                     <span className="route-number">{index + 1}</span>
-                    <img className="route-thumb" src={mural.image} alt={mural.title} loading="lazy" />
+                    <GuideImage className="route-thumb" src={mural.image} alt={muralLabel(mural, language)} loading="lazy" variant="thumb" />
                     <span>
-                      <strong>{mural.title}</strong>
-                      <small>{mural.pending ? mural.it : mural.address}</small>
-                      {mural.badge && <em className="new-work-badge">{mural.badge}</em>}
-                      {isVisited(mural.id) && <em className="visited-pill">Vista</em>}
+                      <strong>{muralLabel(mural, language)}</strong>
+                      <small>{mural.pending ? (language === 'en' ? mural.en : mural.it) : mural.address}</small>
+                      {mural.badge && <em className="new-work-badge">{newBadge(mural.badge, language)}</em>}
+                      {isVisited(mural.id) && <em className="visited-pill">{language === 'it' ? 'Vista' : 'Seen'}</em>}
                     </span>
                   </button>
                   <div className="route-stop-actions">
@@ -520,6 +532,8 @@ export default function App() {
                 </div>
 
                 <div className="immersive-map-canvas thematic-map-canvas">
+                  <AppErrorBoundary fallback={<p className="map-load-status" role="alert">{language === 'it' ? 'Mappa non disponibile. Chiudi e riprova.' : 'Map unavailable. Close and try again.'}</p>}>
+                  <Suspense fallback={<p className="map-load-status" role="status">{language === 'it' ? 'Caricamento mappa…' : 'Loading map…'}</p>}>
                   <ImmersiveThematicMap
                     items={thematicMapItems}
                     selectedKey={thematicSelectedItem?.key || null}
@@ -531,11 +545,13 @@ export default function App() {
                       }
                     }}
                   />
+                  </Suspense>
+                  </AppErrorBoundary>
 
                   {thematicSelectedItem && (
                     <div className="thematic-map-mini-card">
                       {thematicSelectedItem.image ? (
-                        <img src={thematicSelectedItem.image} alt={thematicSelectedItem.title} />
+                        <GuideImage src={thematicSelectedItem.image} alt={thematicSelectedItem.title} variant="thumb" />
                       ) : (
                         <div className="thematic-mini-icon" aria-hidden="true">
                           {mapCategoryConfig[thematicSelectedItem.category]?.icon}
@@ -545,7 +561,7 @@ export default function App() {
                         <small>{t[mapCategoryConfig[thematicSelectedItem.category]?.labelKey]}</small>
                         <strong>{thematicSelectedItem.title}</strong>
                         <span>{thematicSelectedItem.subtitle}</span>
-                        {thematicSelectedItem.badge && <em className="new-work-badge">{thematicSelectedItem.badge}</em>}
+                        {thematicSelectedItem.badge && <em className="new-work-badge">{newBadge(thematicSelectedItem.badge, language)}</em>}
                       </div>
                       <div className="thematic-mini-actions">
                         {thematicSelectedItem.category === 'murals' && thematicSelectedItem.sourceId && (
@@ -585,21 +601,21 @@ export default function App() {
           <article className="selected-mural-card mural-glass-sheet" ref={detailsRef} onClick={(e) => e.stopPropagation()}>
             <button className="sheet-close" onClick={closeMuralSheet}>{language === 'it' ? 'Chiudi' : 'Close'}</button>
             <div className="selected-mural-image-wrap">
-              <img src={selectedMural.image} alt={selectedMural.title} />
+              <GuideImage src={selectedMural.image} alt={muralLabel(selectedMural, language)} variant="detail" />
             </div>
             <div className="selected-mural-content">
               <p className="kicker">{t.selectedMuralCard}</p>
               <p className="step">{t.stopOf} {selectedIndex + 1} {t.of} {murals.length}</p>
-              <h3>{selectedMural.title}</h3>
-              {selectedMural.badge && <span className="new-work-badge">{selectedMural.badge}</span>}
+              <h3>{muralLabel(selectedMural, language)}</h3>
+              {selectedMural.badge && <span className="new-work-badge">{newBadge(selectedMural.badge, language)}</span>}
               {!selectedMural.pending && <p className="meta">{selectedMural.artist} · {selectedMural.year}</p>}
               {selectedMural.address && <p className="address">⌖ {selectedMural.address}</p>}
               <div className="tags">
-                {(language === 'en' ? selectedMural.tagsEn || selectedMural.tags : selectedMural.tags).map((tag) => <span key={tag}>{tag}</span>)}
+                {(language === 'en' ? selectedMural.tagsEn || selectedMural.tags : selectedMural.tags).map((tag) => <span key={tag}>{newBadge(tag, language)}</span>)}
               </div>
 
               <div className="mini-block description-block">
-                <h4>Descrizione dell’opera</h4>
+                <h4>{language === 'it' ? 'Descrizione dell’opera' : 'About the artwork'}</h4>
                 <p>{language === 'en' ? selectedMural.en : selectedMural.it}</p>
               </div>
 
@@ -618,12 +634,27 @@ export default function App() {
                   ref={audioRef}
                   className="narration-audio"
                   controls
-                  preload="metadata"
-                  src={language === 'en' ? selectedMural.audioEn : selectedMural.audioIt}
+                  preload="none"
+                  src={audioSource}
+                  onError={() => setFailedAudio(audioSource)}
+                  onPlaying={() => setFailedAudio(null)}
+                  onPlay={() => guideEvent('audio_play', { mural: selectedMural.id, language })}
                   aria-label={language === 'en' ? 'Listen to the story' : 'Ascolta la storia'}
                 >
                   {language === 'en' ? 'Your browser does not support audio playback.' : 'Il tuo browser non supporta la riproduzione audio.'}
                 </audio>
+                {failedAudio && failedAudio === audioSource && (
+                  <div className="audio-recovery" role="status">
+                    <p>{language === 'it' ? 'Audioguida non disponibile. Controlla la connessione.' : 'Audio guide unavailable. Check your connection.'}</p>
+                    <button className="secondary" type="button" onClick={() => {
+                      setFailedAudio(null);
+                      const player = audioRef.current;
+                      if (!player) return;
+                      player.load();
+                      player.play().catch(() => setFailedAudio(audioSource));
+                    }}>{language === 'it' ? 'Riprova' : 'Retry'}</button>
+                  </div>
+                )}
               </div>
 
               <div className="mini-block">
@@ -648,8 +679,8 @@ export default function App() {
               )}
 
               <div className="button-row">
-                <a href={navGoogle(selectedMural.lat, selectedMural.lng)} target="_blank" rel="noreferrer" className="primary link">{t.google}</a>
-                <a href={navApple(selectedMural.lat, selectedMural.lng)} target="_blank" rel="noreferrer" className="secondary link">{t.apple}</a>
+                <a href={navGoogle(selectedMural.lat, selectedMural.lng)} onClick={() => guideEvent('mural_directions', { mural: selectedMural.id, language })} target="_blank" rel="noreferrer" className="primary link">{t.google}</a>
+                <a href={navApple(selectedMural.lat, selectedMural.lng)} onClick={() => guideEvent('mural_directions', { mural: selectedMural.id, language })} target="_blank" rel="noreferrer" className="secondary link">{t.apple}</a>
                 <button className={isVisited(selectedMural.id) ? 'primary' : 'secondary'} onClick={() => toggleVisited(selectedMural.id)}>{isVisited(selectedMural.id) ? t.seenDone : t.markSeenShort}</button>
                 <button className="secondary" onClick={() => shareMural(selectedMural)}>{t.shareCard}</button>
               </div>
@@ -678,7 +709,7 @@ export default function App() {
               <article className="extra-place-card" key={place.id}>
                 {place.image && (
                   <div className="extra-place-image">
-                    <img src={place.image} alt={getExtraText(place, 'title', language)} loading="lazy" />
+                    <GuideImage src={place.image} alt={getExtraText(place, 'title', language)} loading="lazy" sizes="(max-width: 700px) 100vw, 420px" />
                   </div>
                 )}
                 <div className="extra-place-head">
@@ -697,7 +728,7 @@ export default function App() {
                 <div className="button-row">
                   <a href={navGoogle(place.lat, place.lng)} target="_blank" rel="noreferrer" className="primary link">Google Maps</a>
                   <a href={navApple(place.lat, place.lng)} target="_blank" rel="noreferrer" className="secondary link">Apple Maps</a>
-                  {place.website && <a href={place.website} target="_blank" rel="noreferrer" className="secondary link">Sito web</a>}
+                  {place.website && <a href={place.website} target="_blank" rel="noreferrer" className="secondary link">{language === 'it' ? 'Sito web' : 'Website'}</a>}
                 </div>
               </article>
             ))}
@@ -762,14 +793,14 @@ export default function App() {
 
         <section className="section practical" id="parcheggi">
           <div className="section-heading">
-            <p className="kicker">Arrivare e ripartire</p>
+            <p className="kicker">{language === 'it' ? 'Arrivare e ripartire' : 'Arriving and departing'}</p>
             <h2>{t.parking}</h2>
           </div>
           <div className="practical-grid">
             {parkingSpots.map((spot) => (
               <article className="info-card" key={spot.name}>
-                <h3>{spot.name}</h3>
-                <p>{spot.note}</p>
+                <h3>{getExtraText(spot, 'name', language)}</h3>
+                <p>{getExtraText(spot, 'note', language)}</p>
                 <p className="coords">{spot.lat}, {spot.lng}</p>
                 <div className="button-row">
                   <a className="primary link" target="_blank" rel="noreferrer" href={navGoogle(spot.lat, spot.lng)}>{t.google}</a>
@@ -789,7 +820,7 @@ export default function App() {
             <p>{t.foodIntro}</p>
           </div>
           <div className="practical-grid food-grid">
-            {placesToEat.map((place) => <FoodCard key={place.name} place={place} t={t} />)}
+            {placesToEat.map((place) => <FoodCard key={place.name} place={place} t={t} language={language} />)}
           </div>
           <p className="disclaimer">{t.infoDisclaimer}</p>
         </section>
@@ -805,7 +836,7 @@ export default function App() {
           <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer">{language === 'it' ? 'Offri un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 2.6.2</strong></p>
+        <p><strong>{t.versionLabel} — 2.7.0</strong></p>
       </footer>
       
       <div className={isFloatingMenuOpen ? 'floating-menu-shell open' : 'floating-menu-shell'}>
@@ -849,8 +880,8 @@ export default function App() {
                 <strong>{language === 'en' ? 'Food & drink' : 'Dove fermarsi'}</strong>
               </button>
               <div className="floating-accessibility-tools">
-                <button type="button" onClick={() => changeFontScale(-0.1)} aria-label="Riduci dimensione testo">A−</button>
-                <button type="button" onClick={() => changeFontScale(0.1)} aria-label="Aumenta dimensione testo">A+</button>
+                <button type="button" onClick={() => changeFontScale(-0.1)} aria-label={language === 'it' ? 'Riduci dimensione testo' : 'Decrease text size'}>A−</button>
+                <button type="button" onClick={() => changeFontScale(0.1)} aria-label={language === 'it' ? 'Aumenta dimensione testo' : 'Increase text size'}>A+</button>
               </div>
               <button type="button" onClick={() => { setIsFloatingMenuOpen(false); setPrivacyOpen(true); }}>
                 <span aria-hidden="true">🔒</span><strong>Privacy</strong>
@@ -863,11 +894,12 @@ export default function App() {
       {privacyOpen && (
         <div className="privacy-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="privacy-title" onClick={() => setPrivacyOpen(false)}>
           <article className="privacy-dialog" onClick={(e) => e.stopPropagation()}>
-            <button className="privacy-close" type="button" onClick={() => setPrivacyOpen(false)} aria-label="Chiudi">×</button>
+            <button className="privacy-close" type="button" onClick={() => setPrivacyOpen(false)} aria-label={t.close}>×</button>
             <p className="kicker">Privacy</p>
             <h2 id="privacy-title">{language === 'en' ? 'Your location stays under your control' : 'La tua posizione resta sotto il tuo controllo'}</h2>
             <p>{language === 'en' ? 'Location is requested only when you use a location feature. It is used to show where you are and calculate nearby murals. GPS coordinates are not intentionally stored by the app.' : 'La posizione viene richiesta solo quando utilizzi una funzione di localizzazione. Serve a mostrarti dove ti trovi e a calcolare i murales vicini. Le coordinate GPS non vengono intenzionalmente memorizzate dall’app.'}</p>
             <p>{language === 'en' ? 'Visit progress, family hunt progress and accessibility preferences may be stored locally in your browser. Vercel Analytics and Speed Insights are used for aggregate usage and performance information.' : 'L’avanzamento della visita, la caccia ai dettagli e le preferenze di accessibilità possono essere salvati localmente nel browser. Vercel Analytics e Speed Insights sono utilizzati per informazioni aggregate su utilizzo e prestazioni.'}</p>
+            {usageEventsEnabled && <p>{language === 'it' ? 'Le interazioni con la guida possono essere conteggiate in forma aggregata, senza inviare coordinate GPS o identificativi personali.' : 'Guide interactions may be counted in aggregate without sending GPS coordinates or personal identifiers.'}</p>}
             <button type="button" className="primary" onClick={() => setPrivacyOpen(false)}>{language === 'en' ? 'Got it' : 'Ho capito'}</button>
           </article>
         </div>

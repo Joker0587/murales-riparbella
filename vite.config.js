@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
+import { optimizeImages } from './scripts/optimize-images.mjs'
 
 function guideServiceWorker() {
   let outDir;
@@ -13,6 +14,11 @@ function guideServiceWorker() {
       outDir = join(config.root, config.build.outDir);
     },
     async closeBundle() {
+      const photos = await optimizeImages(join(outDir, 'images'));
+      const originalBytes = photos.reduce((sum, photo) => sum + photo.original, 0);
+      const detailBytes = photos.reduce((sum, photo) => sum + photo.variants[1280], 0);
+      console.log('[guide-images] ' + photos.length + ' originals, ' + (photos.length * 3) +
+        ' WebP variants; original bytes ' + originalBytes + ', detail bytes ' + detailBytes);
       const workerPath = join(outDir, 'sw.js');
       const [source, html, assets] = await Promise.all([
         readFile(workerPath, 'utf8'),
@@ -35,4 +41,5 @@ function guideServiceWorker() {
 
 export default defineConfig({
   plugins: [react(), guideServiceWorker()],
+  define: { 'import.meta.env.VITE_IMAGE_RELEASE': JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA || '2.7.0') },
 })

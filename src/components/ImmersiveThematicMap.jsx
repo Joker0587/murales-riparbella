@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { optimizedImageUrl } from '../utils/images';
 
 const escapeHtml = (value = '') =>
   String(value)
@@ -20,10 +21,15 @@ const categoryFallback = {
 function markerIcon(item, active) {
   const hasImage = Boolean(item.image);
   const fallback = categoryFallback[item.category] || '•';
+  const thumbnail = import.meta.env.PROD
+    ? optimizedImageUrl(item.image, 160, import.meta.env.VITE_IMAGE_RELEASE || '')
+    : item.image;
+  const source = thumbnail !== item.image
+    ? `<source type="image/webp" srcset="${escapeHtml(thumbnail)}" />` : '';
 
   const html = hasImage
     ? `<div class="leaflet-preview-marker ${escapeHtml(item.category)} ${active ? 'active' : ''}">
-         <img src="${escapeHtml(item.image)}" alt="" />
+         <picture>${source}<img src="${escapeHtml(item.image)}" alt="" decoding="async" /></picture>
        </div>`
     : `<div class="leaflet-preview-marker icon-only ${escapeHtml(item.category)} ${active ? 'active' : ''}">
          <span>${escapeHtml(fallback)}</span>
@@ -103,7 +109,7 @@ export default function ImmersiveThematicMap({ items, selectedKey, onSelect }) {
       }).addTo(layer);
 
       marker.on('click', () => onSelectRef.current(item.key));
-      markersRef.current.set(item.key, { marker, item });
+      markersRef.current.set(item.key, { marker, item, active: selectedRef.current === item.key });
     });
 
     // Fit only when the set of geographical points changes, never on a marker tap.
@@ -122,9 +128,13 @@ export default function ImmersiveThematicMap({ items, selectedKey, onSelect }) {
   }, [validItems]);
 
   useEffect(() => {
-    for (const [key, { marker, item }] of markersRef.current) {
-      marker.setIcon(markerIcon(item, key === selectedKey));
-      marker.setZIndexOffset(key === selectedKey ? 100 : 0);
+    for (const [key, entry] of markersRef.current) {
+      const active = key === selectedKey;
+      if (entry.active !== active) {
+        entry.marker.setIcon(markerIcon(entry.item, active));
+        entry.active = active;
+      }
+      entry.marker.setZIndexOffset(active ? 100 : 0);
     }
   }, [selectedKey, validItems]);
 

@@ -519,3 +519,14 @@ Cinque foto originali abbinate alle coordinate nei nomi dei file. Titoli provvis
 - Installazione riproducibile con npm ci e lockfile pubblico esistente; Node.js 24.
 - Nessuna modifica alle 18 opere, ai 26 MP3, alle coordinate, alle foto o ai contenuti turistici.
 - Test: `npm test` e `npm run build`. Il collaudo su dispositivo reale e la verifica Vercel Preview restano necessari. L'audio offline non è garantito.
+
+## V2.7.0 — Performance (preview)
+
+- WebP generati durante la build con Sharp: lato lungo massimo 160 px (miniature), 640 px (schede), 1280 px (dettaglio). Nessuna foto originale rimossa; fallback alle immagini originali. I file derivati sono in dist/images/optimized, cache per rilascio, non committati.
+- Leaflet viene importato in un chunk separato e caricato all'apertura della mappa. Il service worker può precachearlo dopo l'avvio per conservare la shell offline.
+- Audio MP3 originali invariati; preload su richiesta, messaggio e pulsante di recupero se manca la connessione. Riproduzione offline non garantita.
+- Traduzioni di parcheggi, ristoranti, stato provvisorio e alcuni controlli; correzione del testo del telefono non disponibile.
+- Eventi personalizzati per apertura scheda, audio, mappa, lingua, indicazioni: opzionali, disattivati per default. Per testarli nella preview impostare VITE_ENABLE_USAGE_EVENTS=true e verificare la disponibilità degli eventi nel piano Vercel; non vengono trasmesse coordinate dell'utente né email. Analytics e Speed Insights già presenti rimangono invariati.
+- Nessun cambiamento a Supabase, feature/v3-redazione, main, coordinate, tracce, fotografie originali e ID dei progressi.
+
+Test automatici: npm test. Build: npm run build. I derivati vengono generati anche su Vercel.
