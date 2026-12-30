@@ -11,6 +11,10 @@ import { readIds, readFontScale, clampFontScale, savePreference, muralIdFromHash
 import FoodCard from './components/FoodCard';
 import GuideImage from './components/GuideImage';
 import AppErrorBoundary from './components/AppErrorBoundary';
+import NearbyExplorer from './components/NearbyExplorer';
+import Passport from './components/Passport';
+import AudioDock from './components/AudioDock';
+import { collectionYear, filterCollection, distanceKm } from './utils/experience';
 const ImmersiveThematicMap = lazy(() => import('./components/ImmersiveThematicMap'));
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
@@ -29,20 +33,6 @@ const familyHuntItems = [
   { id: 'vaso-etrusco', it: 'un vaso etrusco', en: 'an Etruscan vase' },
   { id: 'oliva', it: 'un’oliva', en: 'an olive' }
 ];
-
-const distanceKm = (from, to) => {
-  const toRad = (value) => (value * Math.PI) / 180;
-  const radius = 6371;
-  const dLat = toRad(to.lat - from.lat);
-  const dLng = toRad(to.lng - from.lng);
-  const lat1 = toRad(from.lat);
-  const lat2 = toRad(to.lat);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return radius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
-
 
 const muralLabel = (mural, language) => language === 'en' && mural.pending ? mural.title.replace('Nuova opera', 'New artwork') : mural.title;
 const newBadge = (badge, language) => language === 'en' && badge === 'NOVITÀ 2026' ? 'NEW FOR 2026' : badge;
@@ -66,7 +56,10 @@ export default function App() {
   const [fontScale, setFontScale] = useState(readFontScale);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const audioRef = useRef(null);
-  const [failedAudio, setFailedAudio] = useState(null);
+  const [audioActive, setAudioActive] = useState(false);
+  const [collectionYearFilter, setCollectionYearFilter] = useState('');
+  const [artistFilter, setArtistFilter] = useState('');
+  const [projectFilter, setProjectFilter] = useState('');
   const [mapCategory, setMapCategory] = useState('murals');
   const [mapSelectedKey, setMapSelectedKey] = useState(null);
   const [familyFoundIds, setFamilyFoundIds] = useState(() =>
@@ -82,7 +75,14 @@ export default function App() {
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const selectedIndex = Math.max(0, murals.findIndex((m) => m.id === selectedId));
   const selectedMural = murals[selectedIndex] || murals[0];
-  const audioSource = language === 'en' ? selectedMural.audioEn : selectedMural.audioIt;
+  const nearbyItems = useMemo(() => [
+    ...murals.map(item => ({ ...item, key: 'mural-' + item.id, sourceId: item.id, category: 'murals', title: muralLabel(item, language), mapsUrl: navGoogle(item.lat, item.lng) })),
+    ...extraPlaces.map(item => ({ ...item, key: 'beyond-' + item.id, category: 'beyond', title: getExtraText(item, 'title', language), mapsUrl: navGoogle(item.lat, item.lng) })),
+    ...placesToEat.map((item, index) => ({ ...item, key: 'food-' + index, category: 'food', title: item.name, mapsUrl: item.mapsUrl || navGoogle(item.lat, item.lng) })),
+    ...parkingSpots.map((item, index) => ({ ...item, key: 'parking-' + index, category: 'parking', title: getExtraText(item, 'name', language), mapsUrl: navGoogle(item.lat, item.lng) }))
+  ], [language]);
+  const collectionYears = [...new Set(murals.map(collectionYear).filter(Boolean))].sort((a,b) => b.localeCompare(a));
+  const collectionArtists = [...new Set(murals.map(item => item.artist).filter(Boolean))].sort((a,b) => a.localeCompare(b));
   const thematicMapItems = useMemo(() => {
     if (mapCategory === 'beyond') {
       return extraPlaces
@@ -155,19 +155,7 @@ export default function App() {
   const [visitedIds, setVisitedIds] = useState(() =>
     readIds('riparbellaVisitedMurals', murals.map(item => item.id))
   );
-  const visitedCount = visitedIds.length;
-  const progressPercent = Math.round((visitedCount / murals.length) * 100);
-
-
-  const filteredMurals = (() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return murals;
-    return murals.filter((m) =>
-      `${m.title} ${m.artist} ${m.address} ${m.tags.join(' ')}`
-        .toLowerCase()
-        .includes(q)
-    );
-  })();
+  const filteredMurals = useMemo(() => filterCollection(murals, { query, year: collectionYearFilter, artist: artistFilter, project: projectFilter }), [query, collectionYearFilter, artistFilter, projectFilter]);
 
   useEffect(() => {
     const onHash = () => {
@@ -190,13 +178,13 @@ export default function App() {
   }, [familyFoundIds]);
 
   useEffect(() => {
-    if (!isImmersiveMapOpen) return undefined;
+    if (!isImmersiveMapOpen && !isMuralSheetOpen) return undefined;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setIsImmersiveMapOpen(false);
+      if (event.key === 'Escape') { if (isMuralSheetOpen) closeMuralSheet(); else setIsImmersiveMapOpen(false); }
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -204,7 +192,7 @@ export default function App() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isImmersiveMapOpen]);
+  }, [isImmersiveMapOpen, isMuralSheetOpen]);
 
   const selectMural = (id, scroll = true) => {
     setSelectedId(id);
@@ -285,16 +273,10 @@ export default function App() {
   };
 
   const closeMuralSheet = () => {
-    stopNarration();
     setIsMuralSheetOpen(false);
     if (muralIdFromHash(window.location.hash, murals)) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
-  };
-
-  const stopNarration = () => {
-    audioRef.current?.pause();
-    if (audioRef.current) audioRef.current.currentTime = 0;
   };
 
   useEffect(() => {
@@ -343,7 +325,7 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className={audioActive && !isImmersiveMapOpen && !privacyOpen ? "app experience-audio-active" : "app"}>
       <header id="top" className="hero premium-hero">
         <nav className="topbar">
           <div className="brand">Riparbella Murales</div>
@@ -386,6 +368,7 @@ export default function App() {
       </header>
 
       <main>
+        <NearbyExplorer items={nearbyItems} language={language} t={t} onOpenMural={id => selectMural(id, true)} />
         <section className="section route-section">
           <div className="section-heading">
             <p className="kicker">{t.routeKicker}</p>
@@ -422,25 +405,7 @@ export default function App() {
           </div>
         </section>
 
-        <section className="section progress-section">
-          <div className="section-heading">
-            <p className="kicker">{t.progressKicker}</p>
-            <h2>{t.progressTitle}</h2>
-          </div>
-          <div className="progress-card">
-            <div className="progress-copy">
-              <strong>{visitedCount} / {murals.length} {t.progressSeen}</strong>
-              <span>{t.progressHint}</span>
-            </div>
-            <div className="progress-meter" aria-label={`${t.progressAria} ${progressPercent}%`}>
-              <span style={{ width: `${progressPercent}%` }}></span>
-            </div>
-            <div className="progress-actions">
-              <button className="primary" onClick={() => toggleVisited(selectedMural.id)}>{isVisited(selectedMural.id) ? (language === 'it' ? 'Segna come da rivedere' : 'Mark as not seen') : t.markSeen}</button>
-              <button className="secondary" onClick={resetVisited}>{t.clearRoute}</button>
-            </div>
-          </div>
-        </section>
+        <Passport murals={murals} visitedIds={visitedIds} onOpen={id => selectMural(id, true)} onReset={resetVisited} language={language} label={muralLabel}/>
 
         <section className="section project-section">
           <div className="section-heading">
@@ -483,7 +448,18 @@ export default function App() {
             </div>
 
             <div id="murales" className="route-list">
-              {murals.map((mural, index) => (
+              <div className="experience-collection">
+                <h3>{language === 'en' ? 'Artwork collections' : 'Collezioni dei murales'}</h3>
+                <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={language === 'en' ? 'Search artworks' : 'Cerca un’opera'} aria-label={language === 'en' ? 'Search artworks' : 'Cerca un’opera'}/>
+                <div className="experience-collection-selects">
+                  <label>{language === 'en' ? 'Year' : 'Anno'}<select value={collectionYearFilter} onChange={e => setCollectionYearFilter(e.target.value)}><option value="">{language === 'en' ? 'All years' : 'Tutti gli anni'}</option>{collectionYears.map(year => <option key={year}>{year}</option>)}</select></label>
+                  <label>{language === 'en' ? 'Artist' : 'Artista'}<select value={artistFilter} onChange={e => setArtistFilter(e.target.value)}><option value="">{language === 'en' ? 'All artists' : 'Tutti gli artisti'}</option>{collectionArtists.map(artist => <option key={artist}>{artist}</option>)}</select></label>
+                  <label>{language === 'en' ? 'Project' : 'Progetto'}<select value={projectFilter} onChange={e => setProjectFilter(e.target.value)}><option value="">{language === 'en' ? 'All projects' : 'Tutti i progetti'}</option><option value="fiabe2026">Le Colline delle Fiabe 2026</option></select></label>
+                </div>
+                <small aria-live="polite">{filteredMurals.length} / {murals.length} {language === 'en' ? 'artworks' : 'opere'}</small>
+                {(query || collectionYearFilter || artistFilter || projectFilter) && <button className="secondary experience-more" onClick={() => {setQuery('');setCollectionYearFilter('');setArtistFilter('');setProjectFilter('');}}>{language === 'en' ? 'Clear filters' : 'Azzera filtri'}</button>}
+              </div>
+              {filteredMurals.map((mural) => { const index = murals.indexOf(mural); return (
                 <article key={mural.id} className={`${selectedId === mural.id ? 'route-stop active' : 'route-stop'} ${isVisited(mural.id) ? 'visited' : ''}`}>
                   <button className="route-stop-main route-stop-main-with-image" onClick={() => selectMural(mural.id, false)}>
                     <span className="route-number">{index + 1}</span>
@@ -500,7 +476,8 @@ export default function App() {
                     <a href={navGoogle(mural.lat, mural.lng)} target="_blank" rel="noreferrer">{t.takeMe}</a>
                   </div>
                 </article>
-              ))}
+              ); })}
+              {!filteredMurals.length && <p>{language === 'en' ? 'No matching artworks.' : 'Nessuna opera corrispondente.'}</p>}
             </div>
           </div>
 
@@ -597,7 +574,7 @@ export default function App() {
           )}
 
           {isMuralSheetOpen && (
-            <div className="mural-sheet-overlay" onClick={closeMuralSheet} role="dialog" aria-modal="true">
+            <div className="mural-sheet-overlay" onClick={closeMuralSheet} role="dialog" aria-modal={!audioActive} aria-label={muralLabel(selectedMural, language)}>
           <article className="selected-mural-card mural-glass-sheet" ref={detailsRef} onClick={(e) => e.stopPropagation()}>
             <button className="sheet-close" onClick={closeMuralSheet}>{language === 'it' ? 'Chiudi' : 'Close'}</button>
             <div className="selected-mural-image-wrap">
@@ -629,32 +606,7 @@ export default function App() {
                   </div>
                 </div>
 
-                <audio
-                  key={`${selectedMural.id}-${language}`}
-                  ref={audioRef}
-                  className="narration-audio"
-                  controls
-                  preload="none"
-                  src={audioSource}
-                  onError={() => setFailedAudio(audioSource)}
-                  onPlaying={() => setFailedAudio(null)}
-                  onPlay={() => guideEvent('audio_play', { mural: selectedMural.id, language })}
-                  aria-label={language === 'en' ? 'Listen to the story' : 'Ascolta la storia'}
-                >
-                  {language === 'en' ? 'Your browser does not support audio playback.' : 'Il tuo browser non supporta la riproduzione audio.'}
-                </audio>
-                {failedAudio && failedAudio === audioSource && (
-                  <div className="audio-recovery" role="status">
-                    <p>{language === 'it' ? 'Audioguida non disponibile. Controlla la connessione.' : 'Audio guide unavailable. Check your connection.'}</p>
-                    <button className="secondary" type="button" onClick={() => {
-                      setFailedAudio(null);
-                      const player = audioRef.current;
-                      if (!player) return;
-                      player.load();
-                      player.play().catch(() => setFailedAudio(audioSource));
-                    }}>{language === 'it' ? 'Riprova' : 'Retry'}</button>
-                  </div>
-                )}
+                <button className="primary experience-listen" type="button" onClick={() => audioRef.current?.start(selectedMural, language)} disabled={!(language === 'en' ? selectedMural.audioEn : selectedMural.audioIt)}>{language === 'en' ? 'Play audio guide' : 'Riproduci audioguida'}</button>
               </div>
 
               <div className="mini-block">
@@ -836,7 +788,7 @@ export default function App() {
           <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer">{language === 'it' ? 'Offri un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 2.7.0</strong></p>
+        <p><strong>{t.versionLabel} — 2.8.0</strong></p>
       </footer>
       
       <div className={isFloatingMenuOpen ? 'floating-menu-shell open' : 'floating-menu-shell'}>
@@ -879,6 +831,8 @@ export default function App() {
                 <span aria-hidden="true">🍴</span>
                 <strong>{language === 'en' ? 'Food & drink' : 'Dove fermarsi'}</strong>
               </button>
+              <button type="button" onClick={() => goToSection('vicino')}><span aria-hidden="true">⌖</span><strong>{language === 'en' ? 'Nearby' : 'Vicino a me'}</strong></button>
+              <button type="button" onClick={() => goToSection('passaporto')}><span aria-hidden="true">✦</span><strong>{language === 'en' ? 'Passport' : 'Passaporto'}</strong></button>
               <div className="floating-accessibility-tools">
                 <button type="button" onClick={() => changeFontScale(-0.1)} aria-label={language === 'it' ? 'Riduci dimensione testo' : 'Decrease text size'}>A−</button>
                 <button type="button" onClick={() => changeFontScale(0.1)} aria-label={language === 'it' ? 'Aumenta dimensione testo' : 'Increase text size'}>A+</button>
@@ -897,13 +851,14 @@ export default function App() {
             <button className="privacy-close" type="button" onClick={() => setPrivacyOpen(false)} aria-label={t.close}>×</button>
             <p className="kicker">Privacy</p>
             <h2 id="privacy-title">{language === 'en' ? 'Your location stays under your control' : 'La tua posizione resta sotto il tuo controllo'}</h2>
-            <p>{language === 'en' ? 'Location is requested only when you use a location feature. It is used to show where you are and calculate nearby murals. GPS coordinates are not intentionally stored by the app.' : 'La posizione viene richiesta solo quando utilizzi una funzione di localizzazione. Serve a mostrarti dove ti trovi e a calcolare i murales vicini. Le coordinate GPS non vengono intenzionalmente memorizzate dall’app.'}</p>
+            <p>{language === 'en' ? 'Location is requested only when you use a location feature. It is used to show where you are and calculate distances to nearby places. GPS coordinates are not intentionally stored by the app.' : 'La posizione viene richiesta solo quando utilizzi una funzione di localizzazione. Serve a mostrarti dove ti trovi e a calcolare le distanze dai luoghi vicini. Le coordinate GPS non vengono intenzionalmente memorizzate dall’app.'}</p>
             <p>{language === 'en' ? 'Visit progress, family hunt progress and accessibility preferences may be stored locally in your browser. Vercel Analytics and Speed Insights are used for aggregate usage and performance information.' : 'L’avanzamento della visita, la caccia ai dettagli e le preferenze di accessibilità possono essere salvati localmente nel browser. Vercel Analytics e Speed Insights sono utilizzati per informazioni aggregate su utilizzo e prestazioni.'}</p>
             {usageEventsEnabled && <p>{language === 'it' ? 'Le interazioni con la guida possono essere conteggiate in forma aggregata, senza inviare coordinate GPS o identificativi personali.' : 'Guide interactions may be counted in aggregate without sending GPS coordinates or personal identifiers.'}</p>}
             <button type="button" className="primary" onClick={() => setPrivacyOpen(false)}>{language === 'en' ? 'Got it' : 'Ho capito'}</button>
           </article>
         </div>
       )}
+      <AudioDock ref={audioRef} language={language} hidden={isImmersiveMapOpen || privacyOpen || isFloatingMenuOpen} onActiveChange={setAudioActive} onOpen={id => selectMural(id, true)}/>
       <Analytics />
       <SpeedInsights />
 

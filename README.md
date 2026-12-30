@@ -530,3 +530,13 @@ Cinque foto originali abbinate alle coordinate nei nomi dei file. Titoli provvis
 - Nessun cambiamento a Supabase, feature/v3-redazione, main, coordinate, tracce, fotografie originali e ID dei progressi.
 
 Test automatici: npm test. Build: npm run build. I derivati vengono generati anche su Vercel.
+
+## V2.8.0 — Experience (preview)
+
+- Esplora intorno a te: richiesta GPS solo al tocco, risultati ordinati in linea d'aria, categorie e indicazioni. Coordinate tenute solo in memoria; nessun percorso smart o notifica automatica.
+- Audioguida: unico elemento audio persistente con play/pausa, seek, velocità e stop esplicito. La lingua della traccia rimane quella avviata, mostrata nel player. Nessun nuovo MP3 e nessuna riproduzione automatica al caricamento.
+- Passaporto: riusa riparbellaVisitedMurals, 18 timbri, completamento manuale, azzeramento con conferma, attestato PNG personale (non ufficiale) e condivisione testuale.
+- Collezioni: ricerca, anno, artista e progetto noto Le Colline delle Fiabe 2026. Non sono attribuiti titoli o artisti alle opere provvisorie. Il filtro non cambia l'ordine del percorso né la mappa.
+- Pannelli e controlli glass, layout responsive, supporto reduced motion.
+- Nessuna nuova dipendenza, modifica a DB, autenticazione, foto, coordinate o MP3. Analytics mantiene il comportamento precedente.
+- Test: npm test, npm run build; collaudo mobile e reale riproduzione MP3 sulla preview.
