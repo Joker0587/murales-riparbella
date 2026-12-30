@@ -216,7 +216,7 @@ export const ui = {
     footerMade: 'Web app designed and created by Francesco Bolognesi',
     footerPurpose: 'to tell and enhance the murals of Riparbella.',
     footerProject: 'A digital project dedicated to the village’s public art route, designed as a simple guide to use from your smartphone during the visit.',
-    supportText: 'Free guide · If you like, you can support the project with a coffee using the Ko-fi button below.',
+    supportText: 'Free guide · If you like, you can support the project with a coffee.',
     rightsText: 'Texts, images and artworks belong to their respective authors and rights holders.',
     versionLabel: 'Prototype version',
     routeKicker: 'Riparbella tells its story on the walls',

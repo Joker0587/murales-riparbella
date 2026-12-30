@@ -13,6 +13,7 @@ export default class AppErrorBoundary extends React.Component {
 
   render() {
     if (!this.state.failed) return this.props.children;
+    if (this.props.fallback) return this.props.fallback;
     return (
       <main className="app-recovery" role="alert">
         <h1>Murales di Riparbella</h1>

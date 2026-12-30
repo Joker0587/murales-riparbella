@@ -9,6 +9,9 @@ export const placesToEat = [
     address: 'Piazza Federico Baldasserini, 7, 56046 Riparbella PI',
     phone: '+393442224407',
     note: 'Una piccola osteria nel cuore del borgo, ideale per una pausa curata tra piatti toscani, proposte mediterranee e atmosfera raccolta.',
+    typeEn: "Osteria",
+    bestForEn: "Tuscan and Mediterranean cuisine",
+    noteEn: "A small osteria in the heart of the village, ideal for a relaxed break with Tuscan dishes, Mediterranean food and an intimate atmosphere.",
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Piccola%20Osteria%20Paperini%20Piazza%20Baldasserini%207%20Riparbella',
     website: 'https://piccolaosteriapaperini.eatbu.com/'
   },
@@ -22,6 +25,9 @@ export const placesToEat = [
     address: 'Via della Madonna, 4, 56046 Riparbella PI',
     phone: '+393791353895',
     note: 'Un bistrot accogliente vicino al percorso, adatto per fermarsi a pranzo o a cena con cucina italiana, toscana e piatti di mare.',
+    typeEn: "Bistro / Restaurant",
+    bestForEn: "Lunch, dinner and Tuscan flavours",
+    noteEn: "A welcoming bistro near the route, ideal for lunch or dinner with Italian and Tuscan cuisine and seafood.",
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bistrot%201986%20Via%20della%20Madonna%204%20Riparbella',
     website: 'https://www.facebook.com/Bistrot1986/'
   },
@@ -35,6 +41,9 @@ export const placesToEat = [
     address: 'Località San Martino, 56046 Riparbella PI',
     phone: '+393713899789',
     note: 'Un punto versatile per caffè, cappuccino, aperitivo o una sosta informale con cucina italiana e toscana.',
+    typeEn: "Bar / Osteria",
+    bestForEn: "Breakfast, lunch and aperitifs",
+    noteEn: "A versatile stop for coffee, cappuccino, aperitifs or an informal meal with Italian and Tuscan dishes.",
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Caff%C3%A8%20Perbacco%20Osteria%20Localit%C3%A0%20San%20Martino%20Riparbella',
     website: 'https://www.tripadvisor.it/Restaurant_Review-g652041-d17339812-Reviews-Caffe_Per_Bacco_Osteria-Riparbella_Province_of_Pisa_Tuscany.html'
   },
@@ -48,6 +57,9 @@ export const placesToEat = [
     address: 'Via di Piazzetta, 2, 56046 Riparbella PI',
     phone: '+3905861881268',
     note: 'Locale tipico con proposta di pizzeria, griglia e cucina italiana: una tappa comoda nel borgo, anche per famiglie e gruppi.',
+    typeEn: "Restaurant / Pizzeria / Grill",
+    bestForEn: "Pizza, grilled dishes and terrace",
+    noteEn: "A traditional venue serving pizza, grilled dishes and Italian cuisine, a convenient stop in the village for families and groups too.",
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=La%20Piazzetta%20Ristorante%20Pizzeria%20Griglieria%20Via%20di%20Piazzetta%202%20Riparbella',
     website: 'https://lapiazzettariparbella.my.canva.site/'
   },
@@ -61,6 +73,9 @@ export const placesToEat = [
     address: 'Piazza Giacomo Matteotti, 11, 56046 Riparbella PI',
     phone: '+393761300249',
     note: 'Bar centrale e pratico durante il percorso: perfetto per una colazione, una bibita fresca o un aperitivo dopo la visita.',
+    typeEn: "Bar / Coffee shop",
+    bestForEn: "Coffee, aperitifs and drinks",
+    noteEn: "A central and convenient bar along the route, perfect for breakfast, a cold drink or an aperitif after your visit.",
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Jemsi%20Bar%20Caffetteria%20Aperitivi%20Drink%20Piazza%20Giacomo%20Matteotti%2011%20Riparbella',
     website: 'https://www.facebook.com/'
   },
@@ -73,7 +88,10 @@ export const placesToEat = [
     image: '/images/bar-da-libero.jpg',
     address: 'Via della Madonna, 14, 56046 Riparbella PI',
     phone: '',
-    note: 'Un bar di paese, semplice e comodo per una sosta veloce durante la passeggiata. {t.phoneUnavailable || t.noPhone} nelle fonti pubbliche consultate.',
+    note: 'Un bar di paese, semplice e comodo per una sosta veloce durante la passeggiata.',
+    typeEn: "Bar",
+    bestForEn: "Quick break in the village",
+    noteEn: "A simple, convenient village bar for a quick break during your walk.",
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bar%20da%20Libero%20Via%20della%20Madonna%2014%20Riparbella'
   },
   {
@@ -86,6 +104,9 @@ export const placesToEat = [
     address: 'Via XX Settembre, 10, 56046 Riparbella PI',
     phone: '+390586699332',
     note: 'Osteria intima e molto apprezzata per la cucina casalinga toscana, i piatti della tradizione e l’atmosfera familiare.',
+    typeEn: "Osteria / Tuscan cuisine",
+    bestForEn: "Home-style cooking and tradition",
+    noteEn: "An intimate, well-regarded osteria known for its Tuscan home cooking, traditional dishes and family atmosphere.",
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Osteria%20in%20Cantina%20Via%20XX%20Settembre%2010%20Riparbella',
     website: 'https://www.tripadvisor.it/Restaurant_Review-g652041-d2272107-Reviews-Osteria_In_Cantina-Riparbella_Province_of_Pisa_Tuscany.html'
   }  ,
@@ -100,6 +121,9 @@ export const placesToEat = [
     address: 'Località La Pieve Vecchia, 12, 56046 Riparbella PI',
     phone: '+393206068504',
     note: 'Osteria immersa nel verde, con cucina italiana e toscana, piatti della tradizione e proposte stagionali.',
+    typeEn: "Osteria / Tuscan cuisine",
+    bestForEn: "Tuscan food, meat and tradition",
+    noteEn: "An osteria surrounded by greenery, serving Italian and Tuscan food, traditional dishes and seasonal choices.",
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Osteria%20La%20Pieve%20Vecchia%20Riparbella',
     website: 'https://www.facebook.com/'
   }
