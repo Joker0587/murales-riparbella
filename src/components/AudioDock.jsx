@@ -17,6 +17,7 @@ const AudioDock = forwardRef(function AudioDock({ language, hidden, onActiveChan
   const attempt = useRef(0);
   function play() {
     const revision = ++attempt.current;
+    if (audio.current.ended) audio.current.currentTime = 0;
     setError(false);
     audio.current.play().catch(err => {
       if (attempt.current === revision && err?.name !== 'AbortError') setError(true);
@@ -58,7 +59,7 @@ const AudioDock = forwardRef(function AudioDock({ language, hidden, onActiveChan
       onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => { if (trackRef.current) {setPlaying(false);setError(true);} }}/>
     {track && !hidden && <aside className="experience-audio-dock" aria-label={en ? 'Audio guide player' : 'Player audioguida'}>
       <div className="experience-audio-top">
-        <button className="audio-round" onClick={() => {if (playing) {++attempt.current;audio.current.pause();} else if (error) { audio.current.load(); play(); } else play();}} aria-label={playing ? (en ? 'Pause' : 'Pausa') : error ? (en ? 'Retry' : 'Riprova') : (en ? 'Play' : 'Riproduci')}>{playing ? <Pause size={21}/> : error ? <RotateCcw size={21}/> : <Play size={21}/>}</button>
+        <button type="button" className="audio-round" onClick={() => {if (playing) {++attempt.current;audio.current.pause();} else if (error) { audio.current.load(); play(); } else play();}} aria-label={playing ? (en ? 'Pause' : 'Pausa') : error ? (en ? 'Retry' : 'Riprova') : duration > 0 && time >= duration ? (en ? 'Replay' : 'Riascolta') : (en ? 'Play' : 'Riproduci')}>{playing ? <Pause size={21}/> : error || (duration > 0 && time >= duration) ? <RotateCcw size={21}/> : <Play size={21}/>}</button>
         <button className="experience-audio-title" onClick={() => onOpen(track.id)}><GuideImage src={track.image} alt="" variant="thumb"/><span><small><Headphones size={12}/> {en ? 'Audio guide' : 'Audioguida'} · {track.language.toUpperCase()}</small><strong>{track.title}</strong></span></button>
         <select aria-label={en ? 'Playback speed' : 'Velocità di riproduzione'} value={speed} onChange={event => {const rate = Number(event.target.value); setSpeed(rate);audio.current.playbackRate = rate;}}>{[0.75,1,1.25,1.5,2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}</select>
         <button className="audio-close" onClick={stop} aria-label={en ? 'Stop audio and close player' : 'Ferma audio e chiudi player'}><X size={20}/></button>

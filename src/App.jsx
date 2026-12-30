@@ -15,7 +15,11 @@ import NearbyExplorer from './components/NearbyExplorer';
 import Passport from './components/Passport';
 import AudioDock from './components/AudioDock';
 import CollapsibleSection from './components/CollapsibleSection';
-import { ChevronDown, Menu, Map } from 'lucide-react';
+import { ChevronDown, Menu, Map, Maximize2 } from 'lucide-react';
+import VisitExperience from './components/VisitExperience';
+import Favorites, { FavoriteButton } from './components/Favorites';
+import PhotoViewer from './components/PhotoViewer';
+import { toggleFavorite } from './utils/interactive';
 import { collectionYear, filterCollection, distanceKm } from './utils/experience';
 const ImmersiveThematicMap = lazy(() => import('./components/ImmersiveThematicMap'));
 import { SpeedInsights } from '@vercel/speed-insights/react';
@@ -59,6 +63,25 @@ export default function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const audioRef = useRef(null);
   const [audioActive, setAudioActive] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [menuHidden, setMenuHidden] = useState(false);
+  const favoriteKeys = useMemo(() => [...murals.map(m => 'mural-' + m.id), ...extraPlaces.map(p => 'beyond-' + p.id)], []);
+  const [favoriteIds, setFavoriteIds] = useState(() => readIds('riparbellaFavorites', favoriteKeys));
+  const toggleSaved = key => setFavoriteIds(ids => toggleFavorite(ids, key, favoriteKeys));
+  useEffect(() => { savePreference('riparbellaFavorites', JSON.stringify(favoriteIds)); }, [favoriteIds]);
+  useEffect(() => {
+    let lastY = window.scrollY, anchor = lastY, direction = 0;
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      const next = Math.sign(y - lastY);
+      if (next && next !== direction) { direction = next; anchor = lastY; }
+      if (y < 160 || (direction < 0 && anchor - y > 18)) setMenuHidden(false);
+      else if (direction > 0 && y - anchor > 48) setMenuHidden(true);
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, {passive:true});
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [collectionYearFilter, setCollectionYearFilter] = useState('');
   const [artistFilter, setArtistFilter] = useState('');
   const [projectFilter, setProjectFilter] = useState('');
@@ -275,6 +298,7 @@ export default function App() {
   };
 
   const closeMuralSheet = () => {
+    setPhotoOpen(false);
     setIsMuralSheetOpen(false);
     if (muralIdFromHash(window.location.hash, murals)) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -316,6 +340,17 @@ export default function App() {
     window.addEventListener('hashchange', revealHashSection);
     return () => window.removeEventListener('hashchange', revealHashSection);
   }, []);
+
+  const openDiscovery = item => {
+    if (item.category === 'murals') selectMural(item.sourceId, true);
+    else if (item.category === 'beyond') {
+      const section = document.getElementById('oltre-murales');
+      const parent = section?.querySelector(':scope > .compact-guide-details');
+      const place = document.getElementById('place-' + item.id);
+      if (parent) parent.open = true;
+      if (place) { place.open = true; place.scrollIntoView({block:'start'}); }
+    }
+  };
 
   const shareMural = async (mural = selectedMural) => {
     const url = `${window.location.origin}${window.location.pathname}#${mural.id}`;
@@ -389,6 +424,10 @@ export default function App() {
       </header>
 
       <main>
+        <VisitExperience language={language} murals={murals} items={nearbyItems} visitedIds={visitedIds} label={muralLabel}
+          onOpen={openDiscovery} onListen={mural => audioRef.current?.start(mural, language)}
+          onVisited={id => setVisitedIds(ids => ids.includes(id) ? ids : [...ids, id])}
+          onPassport={() => goToSection('passaporto')} blocked={isMuralSheetOpen || isImmersiveMapOpen || privacyOpen || isFloatingMenuOpen}/>
         <NearbyExplorer items={nearbyItems} language={language} t={t} onOpenMural={id => selectMural(id, true)} />
         <CollapsibleSection id="percorso" className="route-section" title={t.route}>
           <div className="text-card">
@@ -420,6 +459,7 @@ export default function App() {
 
         <Passport murals={murals} visitedIds={visitedIds} onOpen={id => selectMural(id, true)} onReset={resetVisited} language={language} label={muralLabel}/>
 
+        <Favorites items={nearbyItems} ids={favoriteIds} onOpen={openDiscovery} onToggle={toggleSaved} language={language}/>
         <CollapsibleSection id="progetto" className="project-section" title={t.projectTitle}>
           <div className="text-card">
             <p>{t.projectText1}</p>
@@ -595,7 +635,10 @@ export default function App() {
           <article className="selected-mural-card mural-glass-sheet" ref={detailsRef} onClick={(e) => e.stopPropagation()}>
             <button className="sheet-close" onClick={closeMuralSheet}>{language === 'it' ? 'Chiudi' : 'Close'}</button>
             <div className="selected-mural-image-wrap">
-              <GuideImage src={selectedMural.image} alt={muralLabel(selectedMural, language)} variant="detail" />
+              <button type="button" className="mural-photo-expand" onClick={() => setPhotoOpen(true)} aria-label={language === 'en' ? 'View full-screen photo' : 'Foto a schermo intero'}>
+                <GuideImage src={selectedMural.image} alt={muralLabel(selectedMural, language)} variant="detail" />
+                <span><Maximize2 size={18} aria-hidden="true"/></span>
+              </button>
             </div>
             <div className="selected-mural-content">
               <p className="kicker">{t.selectedMuralCard}</p>
@@ -652,6 +695,7 @@ export default function App() {
                 <a href={navApple(selectedMural.lat, selectedMural.lng)} onClick={() => guideEvent('mural_directions', { mural: selectedMural.id, language })} target="_blank" rel="noreferrer" className="secondary link">{t.apple}</a>
                 <button className={isVisited(selectedMural.id) ? 'primary' : 'secondary'} onClick={() => toggleVisited(selectedMural.id)}>{isVisited(selectedMural.id) ? t.seenDone : t.markSeenShort}</button>
                 <button className="secondary" onClick={() => shareMural(selectedMural)}>{t.shareCard}</button>
+                <FavoriteButton saved={favoriteIds.includes('mural-' + selectedMural.id)} onToggle={() => toggleSaved('mural-' + selectedMural.id)} language={language}/>
               </div>
 
               <div className="button-row">
@@ -671,7 +715,7 @@ export default function App() {
 
           <div className="extra-places-grid">
             {extraPlaces.map((place) => (
-              <details className="extra-place-card compact-place-details" key={place.id}>
+              <details className="extra-place-card compact-place-details" key={place.id} id={'place-' + place.id}>
                 <summary className="compact-place-summary">
                   <span><small>{getExtraText(place, 'category', language)}</small><strong>{getExtraText(place, 'title', language)}</strong></span>
                   <ChevronDown size={20} aria-hidden="true" className="compact-guide-chevron"/>
@@ -694,6 +738,7 @@ export default function App() {
                 <div className="button-row">
                   <a href={navGoogle(place.lat, place.lng)} target="_blank" rel="noreferrer" className="primary link">Google Maps</a>
                   <a href={navApple(place.lat, place.lng)} target="_blank" rel="noreferrer" className="secondary link">Apple Maps</a>
+                  <FavoriteButton saved={favoriteIds.includes('beyond-' + place.id)} onToggle={() => toggleSaved('beyond-' + place.id)} language={language}/>
                   {place.website && <a href={place.website} target="_blank" rel="noreferrer" className="secondary link">{language === 'it' ? 'Sito web' : 'Website'}</a>}
                 </div>
                 </div>
@@ -791,10 +836,10 @@ export default function App() {
           <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer">{language === 'it' ? 'Offri un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 2.8.2</strong></p>
+        <p><strong>{t.versionLabel} — 2.9.0</strong></p>
       </footer>
       
-      <div className={isFloatingMenuOpen ? 'floating-menu-shell open' : 'floating-menu-shell'}>
+      <div className={'floating-menu-shell' + (isFloatingMenuOpen ? ' open' : menuHidden && !audioActive ? ' menu-scroll-hidden' : '')}>
         <button
           type="button"
           className="floating-menu-trigger"
@@ -817,6 +862,8 @@ export default function App() {
             <nav id="app-navigation" className="floating-menu-panel compact-app-menu" aria-label={language === 'en' ? 'Quick navigation' : 'Navigazione rapida'}>
               {[
                 ['top','⌂','Home'],
+                ['visita','↗',language === 'en' ? 'Visit mode' : 'Modalità visita'],
+                ['preferiti','♡',language === 'en' ? 'Favourites' : 'Preferiti'],
                 ['vicino','⌖',language === 'en' ? 'Nearby' : 'Vicino a me'],
                 ['mappa','⌖',t.navMap],
                 ['murales','🎨',language === 'en' ? 'Murals' : 'Murales'],
@@ -848,12 +895,13 @@ export default function App() {
             <p className="kicker">Privacy</p>
             <h2 id="privacy-title">{language === 'en' ? 'Your location stays under your control' : 'La tua posizione resta sotto il tuo controllo'}</h2>
             <p>{language === 'en' ? 'Location is requested only when you use a location feature. It is used to show where you are and calculate distances to nearby places. GPS coordinates are not intentionally stored by the app.' : 'La posizione viene richiesta solo quando utilizzi una funzione di localizzazione. Serve a mostrarti dove ti trovi e a calcolare le distanze dai luoghi vicini. Le coordinate GPS non vengono intenzionalmente memorizzate dall’app.'}</p>
-            <p>{language === 'en' ? 'Visit progress, family hunt progress and accessibility preferences may be stored locally in your browser. Vercel Analytics and Speed Insights are used for aggregate usage and performance information.' : 'L’avanzamento della visita, la caccia ai dettagli e le preferenze di accessibilità possono essere salvati localmente nel browser. Vercel Analytics e Speed Insights sono utilizzati per informazioni aggregate su utilizzo e prestazioni.'}</p>
+            <p>{language === 'en' ? 'Visit progress, favourites, family hunt progress and accessibility preferences may be stored locally in your browser. Vercel Analytics and Speed Insights are used for aggregate usage and performance information.' : 'L’avanzamento della visita, i preferiti, la caccia ai dettagli e le preferenze di accessibilità possono essere salvati localmente nel browser. Vercel Analytics e Speed Insights sono utilizzati per informazioni aggregate su utilizzo e prestazioni.'}</p>
             {usageEventsEnabled && <p>{language === 'it' ? 'Le interazioni con la guida possono essere conteggiate in forma aggregata, senza inviare coordinate GPS o identificativi personali.' : 'Guide interactions may be counted in aggregate without sending GPS coordinates or personal identifiers.'}</p>}
             <button type="button" className="primary" onClick={() => setPrivacyOpen(false)}>{language === 'en' ? 'Got it' : 'Ho capito'}</button>
           </article>
         </div>
       )}
+      {photoOpen && isMuralSheetOpen && <PhotoViewer image={selectedMural.image} title={muralLabel(selectedMural, language)} language={language} onClose={() => setPhotoOpen(false)}/>}
       <AudioDock ref={audioRef} language={language} hidden={isImmersiveMapOpen || privacyOpen || isFloatingMenuOpen} onActiveChange={setAudioActive} onOpen={id => selectMural(id, true)}/>
       <Analytics />
       <SpeedInsights />
