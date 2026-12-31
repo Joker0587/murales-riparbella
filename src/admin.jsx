@@ -2,17 +2,19 @@ import React,{useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {base, groups, fields, labels, keyFor, applyChanges, blank, arrayFields, coordinates, mediaFields, mediaOptions, emptyValue, isRequired, prepareChange} from './catalog.js';
 import {configured, request, endpoint, readGuide} from './cloud.js';
-import {rememberIntent, forgetIntent, takeCallback, authorizeEditor} from './admin-auth.js';
+import {rememberIntent, forgetIntent, takeCallback, authorizeEditor, updateRecoveredPassword} from './admin-auth.js';
 import './admin.css';
 
-// Consume a magic-link callback before React renders. No token is persisted.
+// Consume an authentication callback before React renders. No token is persisted.
 let initialCallback = null;
-try { initialCallback = takeCallback(window.location.href, window.history, window.localStorage); }
+let intentStorage = null;
+try { intentStorage = window.localStorage; } catch {}
+try { initialCallback = takeCallback(window.location.href, window.history, intentStorage); }
 catch { initialCallback = {error:'Impossibile completare l’accesso. Richiedi un nuovo link.'}; }
 
 function Admin(){
   const [email,setEmail]=useState(''),[sent,setSent]=useState(false),[session,setSession]=useState(null);
-  const [method,setMethod]=useState('password');
+  const [method,setMethod]=useState('password'),[recovery,setRecovery]=useState(null);
   const [row,setRow]=useState(null),[group,setGroup]=useState('murals'),[selected,setSelected]=useState(keyFor(base.murals[0]));
   const [draft,setDraft]=useState(null),[busy,setBusy]=useState(Boolean(initialCallback?.token)),[message,setMessage]=useState(initialCallback?.error||'');
   const items=applyChanges(row?.changes)[group];
@@ -20,13 +22,14 @@ function Admin(){
   const item=draft||current||blank(group);
   const original=base[group].find(i=>keyFor(i)===selected);
   useEffect(()=>{
-    if(!session)return;
-    const expire=()=>{setSession(null);setDraft(null);setRow(null);setSent(false);setMessage('Sessione scaduta. Accedi nuovamente.');};
-    const timer=setTimeout(expire,Math.max(0,session.until-Date.now()));
-    const restore=e=>{if(e.persisted || Date.now()>=session.until)expire();};
+    const active=session||recovery;
+    if(!active)return;
+    const expire=()=>{setSession(null);setRecovery(null);setMethod('password');setDraft(null);setRow(null);setSent(false);setMessage('Sessione scaduta. Accedi nuovamente.');};
+    const timer=setTimeout(expire,Math.max(0,active.until-Date.now()));
+    const restore=e=>{if(e.persisted || Date.now()>=active.until)expire();};
     window.addEventListener('pageshow',restore);
     return ()=>{clearTimeout(timer);window.removeEventListener('pageshow',restore);};
-  },[session]);
+  },[session,recovery]);
   async function run(task){if(busy)return;setBusy(true);setMessage('');try{await task();}catch(e){setMessage(e.message||'Operazione non riuscita.');}finally{setBusy(false);}}
   async function logout(token){await request('/auth/v1/logout?scope=local',token,undefined,'POST').catch(()=>{});}
   async function completeLogin(token, expectedEmail){
@@ -40,23 +43,46 @@ function Admin(){
   useEffect(()=>{
     const callback=initialCallback; initialCallback=null;
     if(!callback?.token)return;
-    completeLogin(callback.token,callback.email).catch(error=>setMessage(error.message||'Accesso non riuscito.')).finally(()=>setBusy(false));
+    const finish = async()=>{
+      if(callback.purpose==='recovery'){
+        try{
+          const verified=await authorizeEditor(request,callback.token,callback.email);
+          setRecovery({...verified,purpose:'recovery',email:callback.email});
+          setEmail(callback.email);
+        }catch(error){await logout(callback.token);throw error;}
+      }else await completeLogin(callback.token,callback.email);
+    };
+    finish().catch(error=>setMessage(error.message||'Accesso non riuscito.')).finally(()=>setBusy(false));
   },[]);
   async function login(form){
     const data=new FormData(form);
-    if(method==='link'){
+    if(method==='link'||method==='recovery'){
       try{
-        rememberIntent(window.localStorage,email);
+        const purpose=method==='recovery'?'recovery':'magiclink';
+        if(!intentStorage)throw Error('Abilita i dati del sito nel browser per ricevere il link.');
+        rememberIntent(intentStorage,email,Date.now(),purpose);
         const redirect=window.location.origin+'/admin.html';
-        await request('/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),null,{email,create_user:false});
-        setSent(true);setMessage('Link inviato. Aprilo nello stesso browser entro 15 minuti.');
-      }catch(error){forgetIntent(window.localStorage);throw error;}
+        await request('/auth/v1/'+(purpose==='recovery'?'recover':'otp')+'?redirect_to='+encodeURIComponent(redirect),null,purpose==='recovery'?{email}:{email,create_user:false});
+        setSent(true);setMessage('Richiesta inviata. Se autorizzato, riceverai un link. Aprilo nello stesso browser entro 15 minuti.');
+      }catch(error){forgetIntent(intentStorage);throw error;}
       return;
     }
-    const auth=await request('/auth/v1/token?grant_type=password',null,{email,password:data.get('password')});
-    form.reset();
+    let auth;
+    try { auth=await request('/auth/v1/token?grant_type=password',null,{email,password:data.get('password')}); }
+    finally {form.reset();}
     if(!auth.access_token)throw Error('Sessione non valida.');
     await completeLogin(auth.access_token,email);
+  }
+  function switchMethod(next){forgetIntent(intentStorage);setSent(false);setMethod(next);setMessage('');}
+  async function savePassword(form){
+    const data=new FormData(form);
+    try{
+      await updateRecoveredPassword(request,recovery,data.get('newPassword'),data.get('confirmation'));
+      const token=recovery.token;
+      setRecovery(null);setMethod('password');setSent(false);
+      await logout(token);
+      setMessage('Password impostata. Accedi con la tua email e la nuova password.');
+    }finally{form.reset();}
   }
   function canDiscard(){return !draft||window.confirm('Abbandonare le modifiche non pubblicate?');}
   function select(nextGroup,nextId){if(!canDiscard())return;setGroup(nextGroup);setSelected(nextId);setDraft(null);setMessage('');}
@@ -71,15 +97,26 @@ function Admin(){
     setRow(saved);setDraft(null);setMessage('Pubblicata sulla preview. Ricarica la guida per vedere le modifiche.');
   }
   return <>
-    <header><a href="/" target="_blank" rel="noreferrer">Esplora Riparbella ↗</a><span className="preview-label">ANTEPRIMA · V3.0.1</span>{session&&<button className="secondary" disabled={busy} onClick={()=>run(async()=>{if(!canDiscard())return;const token=session.token;setSession(null);setDraft(null);setSent(false);setRow(null);setSelected(keyFor(base[group][0]));await logout(token);})}>Esci</button>}</header>
+    <header><a href="/" target="_blank" rel="noreferrer">Esplora Riparbella ↗</a><span className="preview-label">ANTEPRIMA · V3.0.2</span>{session&&<button className="secondary" disabled={busy} onClick={()=>run(async()=>{if(!canDiscard())return;const token=session.token;setSession(null);setDraft(null);setSent(false);setRow(null);setSelected(keyFor(base[group][0]));await logout(token);})}>Esci</button>}</header>
     {!session?<section className="login">
       <small>CONTENT MANAGER</small><h1>Redazione</h1><p>Accesso riservato agli amministratori della guida. I visitatori non devono registrarsi.</p>
-      {!configured?<p>Il servizio non è configurato in questo ambiente.</p>:<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;run(()=>login(form));}}>
+      {!configured?<p>Il servizio non è configurato in questo ambiente.</p>:recovery?<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;run(()=>savePassword(form));}}>
         <fieldset disabled={busy}>
-          {!sent&&<><label>Email autorizzata<input type="email" autoComplete="email" value={email} required onChange={e=>setEmail(e.target.value)}/></label>
+          <h2>Imposta la password</h2><p>Identità verificata per <strong>{recovery.email}</strong>. Scegli una password univoca di almeno 12 caratteri.</p>
+          <label>Nuova password<input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={72} required/></label>
+          <label>Conferma password<input name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={72} required/></label>
+          <div className="login-actions"><button>Salva password</button><button type="button" className="secondary" onClick={()=>run(async()=>{const token=recovery.token;setRecovery(null);setMethod('password');await logout(token);})}>Annulla</button></div>
+        </fieldset>
+      </form>:<form key={method} onSubmit={e=>{e.preventDefault();const form=e.currentTarget;run(()=>login(form));}}>
+        <fieldset disabled={busy}>
+          {method==='recovery'&&!sent&&<p>Riceverai un link per impostare o recuperare la password. Apri questa pagina direttamente in Safari (o nel tuo browser abituale) prima di richiederlo.</p>}
+          {!sent&&<><label>Email autorizzata<input type="email" autoComplete="username" value={email} required onChange={e=>setEmail(e.target.value)}/></label>
           {method==='password'&&<label>Password<input name="password" type="password" required autoComplete="current-password"/></label>}</>}
-          {sent?<><p>Controlla la posta di <strong>{email}</strong>, anche nello spam. Apri il link nello stesso browser in cui lo hai richiesto.</p><button type="button" className="secondary" onClick={()=>{forgetIntent(window.localStorage);setSent(false);setMessage('');}}>Richiedi un altro link</button></>:<button>{method==='password'?'Accedi':'Invia link di accesso'}</button>}
-          <button className="secondary" type="button" onClick={()=>{forgetIntent(window.localStorage);setSent(false);setMethod(method==='password'?'link':'password');setMessage('');}}>{method==='password'?'Accesso con link email':'Usa password'}</button>
+          {sent?<p>Controlla la posta di <strong>{email}</strong>, anche nello spam. Apri il link nello stesso browser in cui lo hai richiesto entro 15 minuti. Non richiedere un altro link se quello appena inviato è ancora in arrivo.</p>:<div className="login-actions"><button>{method==='password'?'Accedi':method==='recovery'?'Invia link di recupero':'Invia link di accesso'}</button></div>}
+          <div className="login-options">
+            {method!=='password'&&<button type="button" className="secondary" onClick={()=>switchMethod('password')}>Usa password</button>}
+            {method==='password'&&<><button type="button" className="secondary" onClick={()=>switchMethod('recovery')}>Imposta o recupera password</button><button type="button" className="secondary" onClick={()=>switchMethod('link')}>Accesso con link email</button></>}
+          </div>
         </fieldset>
       </form>}
     </section>:<>

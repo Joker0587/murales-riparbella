@@ -30,3 +30,10 @@ button[aria-pressed=true]{background:#195450;color:white}
 .check-label{display:flex;align-items:center;gap:8px}.check-label input{width:auto;margin:0}
 footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 @media(max-width:600px){main{padding:16px}.section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:1fr}.edit-card{padding:14px}.pair{align-items:stretch}.pair label{flex:1 1 100%}footer button{flex:1 1 auto}.login{padding:20px}}
+
+.login-actions,.login-options{display:flex;flex-wrap:wrap;gap:10px}
+.login-actions button{flex:1 1 auto}
+.login-options{margin-top:12px}
+.login-options button{flex:1 1 100%;min-width:0;white-space:normal}
+.login strong{overflow-wrap:anywhere}
+.login h2{font-size:20px;margin-top:8px}

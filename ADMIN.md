@@ -1,4 +1,4 @@
-# V3.0.1 — Content Manager (solo preview)
+# V3.0.2 — Content Manager (solo preview)
 
 Branch: feature/v3.0-content-manager, basato su feature/v2.10-offline.
 La configurazione del progetto Supabase dedicato viene incorporata soltanto nel build Vercel Preview di questo branch; sono usati URL e chiave pubblicabile, mai una chiave privilegiata. Il progetto è già in uso per la vecchia bozza feature/v3-redazione: la preview V3.0 condivide il suo archivio di test, non la produzione. Non modificare la configurazione di produzione per il collaudo.
@@ -11,6 +11,10 @@ Il progetto preview dispone già di guide_content e guide_editors, con RLS attiv
 3. Visita /admin.html; entra, modifica una scheda, pubblica, apri la guida in un'altra finestra; ripristina la scheda.
 4. Verifica con account non autorizzato, logout e due sessioni simultanee (la seconda pubblicazione sulla revisione obsoleta deve fallire).
 5. Non fare merge in main finché i test non sono conclusi.
+
+## Impostare o recuperare la password (V3.0.2)
+
+Aprire direttamente l’URL della preview in Safari o nel proprio browser abituale, non nel browser integrato di ChatGPT. Selezionare **Imposta o recupera password**, inserire l’email autorizzata e richiedere un solo link. Aprire il messaggio più recente di recupero ("Reset your password") nello stesso browser entro 15 minuti. Il link è monouso. Solo dopo la verifica dell’identità e dell’abilitazione editor compare il modulo per la nuova password. Scegliere una password univoca e conservarla nel gestore password; non condividerla in chat. Al salvataggio, la sessione temporanea viene chiusa e si torna all’accesso con password. Nessun token o password viene salvato in localStorage. Il provider può rifiutare richieste troppo frequenti (429); attendere lo sblocco senza ripetere l’invio. Non occorre cambiare piano, template o schema database.
 
 ## Altre caratteristiche
 
