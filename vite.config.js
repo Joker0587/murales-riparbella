@@ -6,6 +6,12 @@ import { join } from 'node:path'
 import { optimizeImages } from './scripts/optimize-images.mjs'
 import { buildOfflineManifest } from './scripts/offline-manifest.mjs'
 
+// Dedicated test project: never inject preview configuration for production.
+if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'feature/v3.0-content-manager') {
+  process.env.VITE_SUPABASE_URL = 'https://teeqndylvwnlopsepzjq.supabase.co';
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_IjSuQkDFF9-r0s1k0cRJQQ_BmlYN-3J';
+}
+
 function guideServiceWorker() {
   let outDir;
   return {
@@ -31,7 +37,7 @@ function guideServiceWorker() {
       const paths = assets.filter(entry => entry.isFile()).map(entry => {
         const parent = entry.parentPath ?? entry.path;
         return '/' + join('assets', parent.slice(join(outDir, 'assets').length), entry.name).replaceAll('\\', '/');
-      }).sort();
+      }).filter(path=>!/^\/assets\/admin[-.]/.test(path)).sort();
       const version = createHash('sha256')
         .update(source).update(html).update(JSON.stringify(paths)).update(JSON.stringify(media))
         .update(process.env.VERCEL_GIT_COMMIT_SHA || '').digest('hex').slice(0, 20);
@@ -45,5 +51,6 @@ function guideServiceWorker() {
 
 export default defineConfig({
   plugins: [react(), guideServiceWorker()],
-  define: { 'import.meta.env.VITE_IMAGE_RELEASE': JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA || '2.10.0') },
+  build: { rollupOptions: { input: ['index.html', 'admin.html'] } },
+  define: { 'import.meta.env.VITE_IMAGE_RELEASE': JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA || '3.0.0') },
 })

@@ -4274,3 +4274,4 @@ main .compact-guide-section{margin-block:12px!important;min-width:0}
 .leaflet-thematic-map.offline-point-map { background-color:#e8eee5; background-image:linear-gradient(#cfd9ce 1px,transparent 1px),linear-gradient(90deg,#cfd9ce 1px,transparent 1px); background-size:48px 48px; }
 @media(max-width:350px) { .offline-actions {grid-template-columns:minmax(0,1fr)} }
 @media(prefers-reduced-motion:reduce) { .offline-track>span {transition:none} }
+.guide-image-placeholder{display:inline-grid;place-items:center;min-height:44px;background:#eeeae0;color:#6b6b60;border-radius:12px;width:100%;aspect-ratio:4/3}
