@@ -1,4 +1,4 @@
-# V3.0 — Content Manager (solo preview)
+# V3.0.1 — Content Manager (solo preview)
 
 Branch: feature/v3.0-content-manager, basato su feature/v2.10-offline.
 La configurazione del progetto Supabase dedicato viene incorporata soltanto nel build Vercel Preview di questo branch; sono usati URL e chiave pubblicabile, mai una chiave privilegiata. Il progetto è già in uso per la vecchia bozza feature/v3-redazione: la preview V3.0 condivide il suo archivio di test, non la produzione. Non modificare la configurazione di produzione per il collaudo.
@@ -6,7 +6,7 @@ La configurazione del progetto Supabase dedicato viene incorporata soltanto nel 
 ## Primo amministratore
 
 Il progetto preview dispone già di guide_content e guide_editors, con RLS attiva. Non rieseguire guide.sql sul progetto esistente. Per un nuovo ambiente vuoto il file è il riferimento di schema.
-1. In Supabase Authentication crea l'utente con l'email autorizzata; disattiva le registrazioni pubbliche. L'utente deve poter impostare personalmente la password. In alternativa OTP email richiede il modello email con {{ .Token }} e il recapito verificato.
+1. In Supabase Authentication crea l'utente con l'email autorizzata; disattiva le registrazioni pubbliche. L'utente deve poter impostare personalmente la password. In alternativa usa il link email standard di Supabase: Site URL e Redirect URLs devono indicare esattamente l’URL /admin.html della preview (senza wildcard, non localhost). Richiedi il link e aprilo nello stesso browser entro 15 minuti. Il browser conserva temporaneamente l’indirizzo richiesto e la scadenza, non i token; il callback elimina le credenziali dall’URL e verifica l’utente confermato e la sua abilitazione tramite RLS. Nessun SMTP personalizzato necessario per questo test; la consegna gratuita Supabase può essere limitata.
 2. Verifica l'identità dell'utente, poi autorizza soltanto il suo UUID in guide_editors. Nessun utente anonimo o semplice autenticato può pubblicare.
 3. Visita /admin.html; entra, modifica una scheda, pubblica, apri la guida in un'altra finestra; ripristina la scheda.
 4. Verifica con account non autorizzato, logout e due sessioni simultanee (la seconda pubblicazione sulla revisione obsoleta deve fallire).

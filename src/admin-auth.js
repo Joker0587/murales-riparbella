@@ -1,0 +1,70 @@
+// Passwordless sign-in with Supabase's default magic-link email.
+// Store only a short-lived sign-in intent, never access or refresh tokens.
+export const INTENT_KEY = 'riparbella-admin-link-v1';
+export const INTENT_TTL = 15 * 60 * 1000;
+const normalizeEmail = email => String(email || '').trim().toLowerCase();
+
+export function rememberIntent(storage, email, now = Date.now()) {
+  const intent = {email: normalizeEmail(email), expires: now + INTENT_TTL};
+  storage.setItem(INTENT_KEY, JSON.stringify(intent));
+  return intent;
+}
+
+export function forgetIntent(storage) {
+  try { storage.removeItem(INTENT_KEY); } catch {}
+}
+
+export function readIntent(storage, now = Date.now()) {
+  try {
+    const intent = JSON.parse(storage.getItem(INTENT_KEY) || 'null');
+    if (intent && typeof intent.email === 'string' && intent.email &&
+        Number.isFinite(intent.expires) && intent.expires > now && intent.expires <= now + INTENT_TTL) return intent;
+  } catch {}
+  forgetIntent(storage);
+  return null;
+}
+
+export function takeCallback(href, history, storage, now = Date.now()) {
+  const url = new URL(href);
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const authKeys = ['access_token','refresh_token','error','error_code','error_description','code','token_hash'];
+  const hasCallback = authKeys.some(key => fragment.has(key) || url.searchParams.has(key));
+  if (!hasCallback) { readIntent(storage, now); return null; }
+  // Remove credentials/errors from the URL before rendering or making requests.
+  history.replaceState(null, '', url.pathname);
+  const intent = readIntent(storage, now);
+  forgetIntent(storage);
+  if (fragment.has('error') || url.searchParams.has('error') || fragment.has('error_code') || url.searchParams.has('error_code')) {
+    return {error:'Link scaduto o non valido. Richiedine uno nuovo.'};
+  }
+  if (!intent) return {error:'Richiedi un nuovo link e aprilo nello stesso browser entro 15 minuti.'};
+  const token = fragment.get('access_token');
+  if (fragment.get('type') !== 'magiclink' || fragment.get('token_type')?.toLowerCase() !== 'bearer' ||
+      !token || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token) || token.length > 16000) {
+    return {error:'Link non valido. Richiedine uno nuovo.'};
+  }
+  return {token, email:intent.email};
+}
+
+export function sessionExpiry(token, now = Date.now()) {
+  // The token MUST also be validated by the server before authorizing an editor.
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+    const until = payload.exp * 1000;
+    if (Number.isFinite(until) && until > now) return until;
+  } catch {}
+  throw Error('Sessione non valida o scaduta.');
+}
+
+export async function authorizeEditor(request, token, expectedEmail, now = Date.now()) {
+  const until = sessionExpiry(token, now);
+  const user = await request('/auth/v1/user', token);
+  if (!user?.id || !user.email_confirmed_at || normalizeEmail(user.email) !== normalizeEmail(expectedEmail)) {
+    throw Error('Account non corrispondente alla richiesta di accesso.');
+  }
+  const allowed = await request('/rest/v1/guide_editors?select=user_id', token);
+  if (!Array.isArray(allowed) || !allowed.some(row => row.user_id === user.id)) {
+    throw Error('Account non autorizzato alla redazione.');
+  }
+  return {token, until};
+}
