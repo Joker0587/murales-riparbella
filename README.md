@@ -508,3 +508,61 @@ Ripristinate le 26 tracce MP3 (13 IT + 13 EN) dalla versione locale con voce mig
 
 ### Foto dei nuovi murales — 27 settembre 2026
 Cinque foto originali abbinate alle coordinate nei nomi dei file. Titoli provvisori, descrizioni e tracce audio con voce migliorata mantenuti.
+
+## V2.6.2 — Stability (preview)
+
+- Recupero in caso di errori React e preferenze locali non valide; progressi famiglia/visita persistenti.
+- Mappa: mantiene zoom e posizione quando viene selezionato un marcatore; adatta la vista quando cambia l'insieme dei punti.
+- Menu Murales e link diretti alle schede ripristinati; condivisione con fallback.
+- PWA: shell e asset compilati precalcolati per build; cache immagini limitata; richieste audio/API e mappe esterne escluse dalla cache del service worker.
+- Ko-fi come piccolo link nel footer, senza script flottante.
+- Installazione riproducibile con npm ci e lockfile pubblico esistente; Node.js 24.
+- Nessuna modifica alle 18 opere, ai 26 MP3, alle coordinate, alle foto o ai contenuti turistici.
+- Test: `npm test` e `npm run build`. Il collaudo su dispositivo reale e la verifica Vercel Preview restano necessari. L'audio offline non è garantito.
+
+## V2.7.0 — Performance (preview)
+
+- WebP generati durante la build con Sharp: lato lungo massimo 160 px (miniature), 640 px (schede), 1280 px (dettaglio). Nessuna foto originale rimossa; fallback alle immagini originali. I file derivati sono in dist/images/optimized, cache per rilascio, non committati.
+- Leaflet viene importato in un chunk separato e caricato all'apertura della mappa. Il service worker può precachearlo dopo l'avvio per conservare la shell offline.
+- Audio MP3 originali invariati; preload su richiesta, messaggio e pulsante di recupero se manca la connessione. Riproduzione offline non garantita.
+- Traduzioni di parcheggi, ristoranti, stato provvisorio e alcuni controlli; correzione del testo del telefono non disponibile.
+- Eventi personalizzati per apertura scheda, audio, mappa, lingua, indicazioni: opzionali, disattivati per default. Per testarli nella preview impostare VITE_ENABLE_USAGE_EVENTS=true e verificare la disponibilità degli eventi nel piano Vercel; non vengono trasmesse coordinate dell'utente né email. Analytics e Speed Insights già presenti rimangono invariati.
+- Nessun cambiamento a Supabase, feature/v3-redazione, main, coordinate, tracce, fotografie originali e ID dei progressi.
+
+Test automatici: npm test. Build: npm run build. I derivati vengono generati anche su Vercel.
+
+## V2.8.0 — Experience (preview)
+
+- Esplora intorno a te: richiesta GPS solo al tocco, risultati ordinati in linea d'aria, categorie e indicazioni. Coordinate tenute solo in memoria; nessun percorso smart o notifica automatica.
+- Audioguida: unico elemento audio persistente con play/pausa, seek, velocità e stop esplicito. La lingua della traccia rimane quella avviata, mostrata nel player. Nessun nuovo MP3 e nessuna riproduzione automatica al caricamento.
+- Passaporto: riusa riparbellaVisitedMurals, 18 timbri, completamento manuale, azzeramento con conferma, attestato PNG personale (non ufficiale) e condivisione testuale.
+- Collezioni: ricerca, anno, artista e progetto noto Le Colline delle Fiabe 2026. Non sono attribuiti titoli o artisti alle opere provvisorie. Il filtro non cambia l'ordine del percorso né la mappa.
+- Pannelli e controlli glass, layout responsive, supporto reduced motion.
+- Nessuna nuova dipendenza, modifica a DB, autenticazione, foto, coordinate o MP3. Analytics mantiene il comportamento precedente.
+- Test: npm test, npm run build; collaudo mobile e reale riproduzione MP3 sulla preview.
+
+### V2.8.1 — Mobile layout fix (preview)
+- Vicino a me: titolo, categoria, distanza e azione Apri scheda in un'unica area cliccabile; indicazioni separate con icona da 44 px. Griglie con colonne flessibili e titoli a capo senza sovrapposizioni.
+- Filtri compatti a capo, isolamento delle regole globali di larghezza dei pulsanti su mobile; protezione analoga per i controlli del player.
+- Nessun cambiamento a dati, logica GPS, audioguide, dipendenze o produzione.
+
+### V2.8.2 — Compact Experience (preview)
+- Menu unico a scomparsa; nella testata restano Mappa e Menu. Voci del menu aprono la sezione corrispondente e chiudono il pannello.
+- Percorso, consigli, progetto, oltre i murales, famiglie, parcheggi e dove fermarsi sono contenuti a espansione, chiusi all'avvio.
+- Oltre i murales: elenco di titoli a scomparsa, contenuti e foto originali accessibili al tocco. Link diretti alle sezioni conservati.
+- Mappa, ricerca vicina, passaporto, audioguide e dati invariati. Nessuna nuova dipendenza.
+- Anche l'elenco delle 18 opere con i filtri è sotto il titolo Collezioni dei murales; la mappa resta visibile e il menu Murales apre direttamente l'elenco.
+
+## V2.9 Interactive Experience (preview branch)
+
+- Modalità visita: una tappa non visitata alla volta, scelta manuale della più vicina se la posizione è attiva; Google Maps/Apple Maps con indicazioni a piedi. Le distanze interne sono in linea d'aria, non un itinerario calcolato.
+- Avvisi in-app entro 60 m, con precisione GPS non superiore a 50 m e rilevamento recente; opt-in esplicito, pausa in background, nessuna posizione salvata o trasmessa da questa funzione. Una segnalazione per luogo per sessione e almeno 45 secondi fra avvisi.
+- Preferiti offline nel browser (murales e Oltre i murales), senza login; immagini a schermo intero, menu mobile che si ritrae durante lo scorrimento, traguardi nel passaporto, replay audioguida.
+- Nessuna nuova dipendenza, modifica al database, configurazione Vercel o produzione. I contenuti e la correzione della griglia famiglia V2.8.2 sono conservati.
+- Collaudo da smartphone: visita manuale senza GPS, autorizzazione/rifiuto GPS, pausa/ritorno in primo piano, avvisi in prossimità, preferiti persistenti, foto/chiusura, menu e audioguida, italiano/inglese, testo ingrandito.
+
+## V2.10 — Visita offline (preview)
+
+La PWA conserva l'interfaccia, tutti i testi IT/EN e i moduli della mappa dalla prima visita online, quando il service worker è attivo. Dal pannello **Visita offline** si possono scaricare esplicitamente le foto WebP di tutte le schede, con o senza audioguide italiane e/o inglesi. La dimensione effettiva dei file è calcolata in build; una voce mancante non viene dichiarata scaricata. Il progresso deriva dall'effettiva presenza nella Cache Storage, senza cookie o database. Il download è interrompibile, riprendibile e rimovibile senza alterare timbri, preferiti, progressi o checklist famiglia. Gli audio salvati rispondono anche alle richieste HTTP Range (incluse quelle di Safari).
+La mappa immersiva mostra coordinate e filtri anche senza tessere cartografiche, su una griglia neutra (non è una mappa stradale né un navigatore offline). Non vengono scaricate in massa tessere OpenStreetMap o contenuti di servizi esterni. Gli avvisi GPS dipendono dalla disponibilità della posizione sul dispositivo. I file multimediali possono essere rimossi dal browser per quota; un nuovo rilascio richiede nuovamente il download. Suggerito Wi-Fi e app aperta fino alla fine.
+Collaudo: download completo su Wi-Fi, riproduzione e seek audio in modalità aereo dopo riapertura app, mappa a punti e filtri, interruzione/ripresa, rimozione soli media, aggiornamento release, italiano/inglese e iPhone con testo ingrandito. Nessuna modifica alle impostazioni Vercel o alla produzione.

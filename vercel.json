@@ -1,6 +1,6 @@
 {
-  "installCommand": "rm -rf node_modules package-lock.json pnpm-lock.yaml && yarn install --non-interactive --network-timeout 120000 --registry https://registry.npmjs.org",
-  "buildCommand": "yarn build",
+  "installCommand": "npm ci --no-audit --no-fund --registry=https://registry.npmjs.org",
+  "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite"
 }
