@@ -4009,3 +4009,161 @@ button,a{touch-action:manipulation}button:focus-visible,a:focus-visible{outline:
   padding: 1rem;
 }
 .leaflet-preview-marker picture { display: block; width: 100%; height: 100%; }
+
+/* V2.8 Experience — lightweight glass panels, no animation library */
+.experience-panel,.experience-passport-card,.experience-collection{background:linear-gradient(145deg,#fffdfa,#f4f3ec);border:1px solid #e8e3d8;border-radius:24px;padding:clamp(16px,3vw,26px);box-shadow:0 12px 32px #1822300b;color:#182230}
+.experience-lead,.experience-passport-head{display:flex;align-items:center;gap:14px}
+.experience-icon{flex:0 0 52px;width:52px;height:52px;border-radius:18px;background:#dcece6;color:#285e51;display:grid;place-items:center}
+.experience-lead h3,.experience-passport-head strong{font-size:1.13rem;margin:0}
+.experience-lead p,.experience-passport-head p{margin:4px 0 0;line-height:1.5;color:#465363;font-size:.92rem}
+.experience-locate,.experience-listen{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;min-height:48px}
+.experience-filters{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}
+.experience-filters button{flex:0 1 auto;width:auto!important;max-width:100%;min-width:0;border:1px solid #d5ddd7;background:#fff;color:#182230;border-radius:99px!important;padding:8px 13px!important;min-height:44px!important;font:inherit;font-weight:650!important;font-size:.86rem!important;line-height:1.2;overflow-wrap:break-word}
+.experience-filters button[aria-pressed=true]{background:#285e51;color:white;border-color:#285e51}
+.experience-note{font-size:.79rem;color:#526170;margin:12px 0}
+.experience-near-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.experience-near-item{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:10px;min-width:0;background:#fff;border:1px solid #e7e5df;border-radius:15px;padding:10px;min-height:65px}
+.experience-near-main{display:grid!important;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:10px;width:100%;min-width:0}
+.experience-near-item .experience-near-open{appearance:none;min-height:44px!important;width:100%!important;padding:0!important;border:0;border-radius:10px!important;background:transparent;color:inherit;box-shadow:none;text-align:left!important;justify-content:stretch!important;white-space:normal;font:inherit}
+.experience-near-item img,.experience-near-icon{width:48px;height:48px;object-fit:cover;border-radius:11px;display:block}
+.experience-near-icon{background:#e8f0eb;display:grid;place-items:center;color:#285e51}
+.experience-near-copy{min-width:0;display:grid;gap:3px;text-align:left}
+.experience-near-copy small{color:#526170;font-size:.75rem;font-weight:500;line-height:1.3;overflow-wrap:break-word}
+.experience-near-copy strong{overflow-wrap:break-word;word-break:normal;line-height:1.25;font-size:.95rem;font-weight:750}
+.experience-near-caption{color:#285e51;font-size:.76rem;line-height:1.25;font-weight:650}
+.experience-directions{display:grid;place-items:center;color:#fff;background:#285e51;width:44px;height:44px;min-width:44px;border-radius:13px;text-decoration:none}
+.experience-more{margin-top:12px;width:100%;min-height:44px}
+.experience-passport-card{background:linear-gradient(145deg,#f9f3e4,#fffdfa);border-color:#e0d3b6}
+.experience-passport-head{margin-bottom:16px}
+.experience-passport-head>div:nth-child(2){flex:1;min-width:0}
+.experience-passport-head>b{font-size:1.45rem;color:#285e51}
+.passport-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-top:16px}
+.passport-stamp{position:relative;display:grid;gap:6px;align-content:start;background:#fff;color:#182230;border:1px dashed #c9c4b8;border-radius:15px;padding:7px;text-align:center;min-width:0;cursor:pointer;font:inherit}
+.passport-stamp img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;filter:grayscale(1);opacity:.48}
+.passport-stamp.collected{border:1px solid #76a693;background:#e9f4ed}
+.passport-stamp.collected img{opacity:1;filter:none}
+.passport-stamp strong{font-size:.74rem;line-height:1.25;overflow-wrap:anywhere}
+.passport-stamp-icon{position:absolute;right:9px;top:9px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:white;color:#526170}
+.passport-stamp.collected .passport-stamp-icon{background:#285e51;color:white}
+.passport-reset{display:block;margin:13px auto 0;background:none;color:#526170;border:0;text-decoration:underline;min-height:44px;cursor:pointer;font:inherit;font-size:.82rem}
+.passport-complete{margin-top:18px;background:#e5f1e7;border-radius:17px;padding:15px}
+.passport-complete h3{margin:0}.passport-complete p{margin:8px 0}
+.passport-complete button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.experience-collection{padding:15px;display:grid;gap:10px}
+.experience-collection h3{margin:0;font-size:1rem}
+.experience-collection input,.experience-collection select{width:100%;min-width:0;min-height:44px;border:1px solid #d6d8d1;background:white;color:#182230;border-radius:11px;padding:9px;font:inherit;font-size:1rem}
+.experience-collection-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.experience-collection-selects label{display:grid;gap:4px;font-size:.78rem;color:#465363;min-width:0}
+.experience-collection-selects label:last-child{grid-column:1/-1}
+.experience-audio-dock{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:min(440px,calc(100vw - 90px));z-index:11000;background:rgba(251,249,241,.96);color:#182230;border:1px solid #fff;box-shadow:0 12px 40px #18223040;border-radius:22px;padding:10px 12px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.experience-audio-top{display:flex;align-items:center;gap:7px}
+.experience-audio-dock .audio-round,.experience-audio-dock .audio-close{flex:0 0 44px;width:44px!important;height:44px;min-height:44px!important;padding:0!important;display:grid;place-items:center;border:0;border-radius:14px;cursor:pointer}
+.audio-round{background:#285e51;color:#fff}.audio-close{background:#e8e7e2;color:#182230}
+.experience-audio-dock .experience-audio-title{display:flex;gap:7px;align-items:center;min-width:0;width:auto!important;flex:1 1 0;border:0;background:transparent;color:inherit;text-align:left!important;justify-content:flex-start!important;padding:0!important;cursor:pointer;min-height:44px!important}
+.experience-audio-title img{width:40px;height:40px;object-fit:cover;border-radius:9px}
+.experience-audio-title span{display:grid;gap:3px;min-width:0}
+.experience-audio-title small{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:.68rem}
+.experience-audio-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem}
+.experience-audio-top select{min-height:44px;max-width:65px;background:#fff;border:1px solid #d6d8d1;border-radius:10px;color:#182230;font:inherit;font-size:.85rem}
+.experience-audio-progress{display:flex;align-items:center;gap:9px;font-size:.75rem;font-variant-numeric:tabular-nums;margin-top:4px}
+.experience-audio-progress input{flex:1;min-width:0;accent-color:#285e51;height:32px}
+.audio-error{font-size:.8rem;margin:4px 0;color:#991b1b}
+.experience-audio-active footer{padding-bottom:155px!important}
+.experience-audio-active .mural-sheet-overlay{padding-bottom:calc(146px + env(safe-area-inset-bottom))}
+.experience-audio-active .mural-glass-sheet{max-height:calc(100dvh - 180px - env(safe-area-inset-bottom))!important}
+.experience-audio-active:has(.mural-sheet-overlay) .experience-audio-dock{width:min(540px,calc(100vw - 24px))}
+.floating-menu-panel{max-height:calc(100dvh - 100px - env(safe-area-inset-bottom));overflow-y:auto}
+@media(max-width:600px){.experience-audio-dock{left:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:calc(100vw - 78px);padding:8px}.experience-audio-title img{display:none}.experience-audio-title small svg{display:none}.experience-audio-top{gap:4px}.audio-round,.audio-close{width:44px;flex-basis:44px}.experience-audio-top select{max-width:55px}.experience-near-item{gap:8px;padding:9px}.experience-near-main{grid-template-columns:42px minmax(0,1fr);gap:8px}.experience-near-item img,.experience-near-icon{width:42px;height:42px}}
+@media(prefers-reduced-motion:no-preference){.experience-panel button,.passport-stamp,.experience-audio-dock button{transition:background .16s ease,transform .16s ease}.experience-panel button:active,.passport-stamp:active,.experience-audio-dock button:active{transform:scale(.97)}}
+@media(prefers-contrast:more){.experience-panel,.experience-passport-card,.experience-audio-dock,.passport-stamp{border:2px solid currentColor}}
+
+/* V2.8.2 — compact guide: disclosures, not a long information feed */
+.compact-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}
+.compact-hero-actions button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;background:rgba(255,255,255,.92);color:#182230;border:1px solid #e8e3d8;box-shadow:none;padding:9px 12px!important;font-size:.92rem!important;line-height:1.2}
+.compact-hero-actions button svg{flex-shrink:0}
+main .compact-guide-section{margin-block:12px!important;min-width:0}
+.compact-guide-details{background:#fffdfa;border:1px solid #e5dfd4;border-radius:20px;box-shadow:0 6px 20px #18223009;min-width:0}
+.compact-guide-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:17px 18px;min-height:64px;cursor:pointer;list-style:none;color:#182230}
+.compact-guide-summary:has(.compact-guide-count){grid-template-columns:minmax(0,1fr) auto auto}
+.compact-guide-summary::-webkit-details-marker,.compact-place-summary::-webkit-details-marker{display:none}
+.compact-guide-summary h2{margin:0!important;font-size:clamp(1.05rem,3.8vw,1.4rem)!important;letter-spacing:-.025em!important;line-height:1.25!important;overflow-wrap:break-word}
+.compact-guide-count{font-size:.77rem;line-height:1;min-width:26px;height:26px;padding:0 6px;border-radius:99px;background:#e6eee8;color:#285e51;display:grid;place-items:center;font-weight:700}
+.compact-guide-chevron{color:#285e51;flex-shrink:0;transition:transform .18s ease}
+.compact-guide-details[open]>.compact-guide-summary .compact-guide-chevron,.compact-place-details[open]>.compact-place-summary .compact-guide-chevron{transform:rotate(180deg)}
+.compact-guide-summary:focus-visible,.compact-place-summary:focus-visible{outline:3px solid #285e51;outline-offset:3px;border-radius:15px}
+.compact-guide-content{padding:0 14px 14px;min-width:0}
+.compact-guide-content>.text-card:first-child{margin-top:0}
+.compact-guide-content .extra-places-grid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:8px}
+.compact-guide-content .compact-place-details{display:block!important;min-width:0;padding:0!important;margin:0!important;background:white;border-radius:16px!important;overflow:hidden;border:1px solid #e5e0d5}
+.compact-place-summary{display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:12px;align-items:center;padding:13px 15px;min-height:58px;cursor:pointer;list-style:none}
+.compact-place-summary>span{display:grid;gap:3px;min-width:0}
+.compact-place-summary small{color:#526170;font-size:.76rem;line-height:1.3}
+.compact-place-summary strong{font-size:1rem;line-height:1.3;overflow-wrap:break-word}
+.compact-place-content{padding:0 14px 14px}
+.compact-place-content .extra-place-image{margin:0 0 12px}
+.compact-place-content .extra-place-image img{border-radius:12px}
+.compact-place-content .address{overflow-wrap:break-word}
+.floating-menu-panel.compact-app-menu{width:min(360px,calc(100vw - 28px));grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:9px;max-height:calc(100dvh - 100px - env(safe-area-inset-bottom));overflow-y:auto}
+.compact-app-menu>button{width:100%;min-width:0;min-height:48px!important;padding:7px 8px!important;display:grid!important;grid-template-columns:26px minmax(0,1fr);gap:6px;align-items:center;justify-content:stretch!important;text-align:left!important;border-radius:12px!important}
+.compact-app-menu>button>span{width:26px;height:26px;border-radius:8px;font-size:.88rem}
+.compact-app-menu>button>strong{font-size:.79rem;line-height:1.25;overflow-wrap:break-word;text-align:left}
+.compact-app-menu>.floating-accessibility-tools{grid-column:1/-1}
+@media(max-width:760px){main .compact-guide-section{padding-inline:13px!important;margin-block:10px!important}.compact-guide-summary{padding:14px;min-height:58px}.compact-guide-content{padding:0 10px 10px}.compact-guide-content .tip-card{min-height:0}}
+.compact-map-list{min-width:0;align-self:start;scroll-margin-top:16px}
+.compact-map-list .route-list{margin:0;min-width:0}
+.compact-map-list .experience-collection{box-shadow:none;padding:12px}
+
+/* Family hunt: responsive cards, including larger accessibility text. */
+.interactive-family-card,
+.interactive-family-card .family-hunt-head,
+.interactive-family-card .interactive-hunt-grid {
+  min-width: 0;
+  max-width: 100%;
+}
+.interactive-family-card .hunt-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  justify-content: stretch !important;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 54px !important;
+  padding: 8px 10px !important;
+  text-align: left !important;
+  white-space: normal;
+  font-size: .95rem !important;
+  line-height: 1.35;
+}
+.interactive-family-card .hunt-item > span {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.interactive-family-card .hunt-item > .hunt-check {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #aeb8b1;
+  border-radius: 8px;
+  font-size: .9rem;
+  font-weight: 900;
+}
+.interactive-family-card .hunt-item.found > .hunt-check {
+  background: #2f6d3b;
+  border-color: #2f6d3b;
+  color: #fff;
+}
+@media (max-width: 760px) {
+  .interactive-family-card .interactive-hunt-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, calc((100% - 8px) / 2))), 1fr));
+    gap: 8px;
+  }
+}
