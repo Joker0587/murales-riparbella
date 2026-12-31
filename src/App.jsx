@@ -433,7 +433,7 @@ export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
           onOpen={openDiscovery} onListen={mural => audioRef.current?.start(mural, language)}
           onVisited={id => setVisitedIds(ids => ids.includes(id) ? ids : [...ids, id])}
           onPassport={() => goToSection('passaporto')} blocked={isMuralSheetOpen || isImmersiveMapOpen || privacyOpen || isFloatingMenuOpen}/>
-        <OfflinePack language={language} online={online}/>
+        <OfflinePack language={language} online={online} dynamicMedia={[...murals,...extraPlaces,...placesToEat].some(i=>[i.image,i.audioIt,i.audioEn].some(v=>typeof v==='string'&&v.startsWith('/api/guide-media?path=')))}/>
         <NearbyExplorer items={nearbyItems} language={language} t={t} onOpenMural={id => selectMural(id, true)} />
         <CollapsibleSection id="percorso" className="route-section" title={t.route}>
           <div className="text-card">

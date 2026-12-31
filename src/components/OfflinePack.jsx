@@ -13,7 +13,7 @@ export function useOnline() {
 }
 const size = (bytes, en) => new Intl.NumberFormat(en ? 'en-GB' : 'it-IT',{maximumFractionDigits:1}).format((bytes || 0)/1000000) + ' MB';
 
-export default function OfflinePack({language,online}) {
+export default function OfflinePack({language,online,dynamicMedia=false}) {
   const en = language === 'en';
   let sw;
   try { sw = navigator.serviceWorker; } catch { /* blocked by browser */ }
@@ -106,7 +106,7 @@ export default function OfflinePack({language,online}) {
         </label>
         {!shown && <p role="status">{en?'Checking available files. Reload once online if the check does not finish.':'Controllo dei file disponibili. Se il controllo non termina, ricarica una volta con internet.'}</p>}
         {shown && <div className="offline-meter">
-          <div><strong>{status?.complete && !running ? <><CheckCircle2 size={16}/> {en?'Ready offline':'Pronta offline'}</> : <>{shown.done}/{shown.total} {en?'files':'file'}</>}</strong><span>{size(shown.doneBytes,en)} / {size(shown.totalBytes,en)}</span></div>
+          <div><strong>{status?.complete && !running ? <><CheckCircle2 size={16}/> {dynamicMedia?(en?'Original media saved':'Media originali salvati'):(en?'Ready offline':'Pronta offline')}</> : <>{shown.done}/{shown.total} {en?'files':'file'}</>}</strong><span>{size(shown.doneBytes,en)} / {size(shown.totalBytes,en)}</span></div>
           <div className="offline-track" role="progressbar" aria-label={en?'Downloaded media':'Contenuti scaricati'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+'%'}}/></div>
           {!!status?.missing && <small className="offline-warning">{status.missing} {en?'files unavailable in this build.':'file non disponibili in questa build.'}</small>}
         </div>}
@@ -119,6 +119,7 @@ export default function OfflinePack({language,online}) {
         {message && <p className="offline-message" role="status">{texts[message] || texts.DOWNLOAD}</p>}
         {status?.storedBytes>0 && <small>{en?'Total saved media:':'Totale contenuti salvati:'} {size(status.storedBytes,en)}.</small>}
       </>}
+      {dynamicMedia&&<p className="offline-warning">{en?'Newly uploaded media require a connection; the offline pack includes original media only.':'I nuovi media caricati richiedono una connessione; il pacchetto offline contiene solo i media originali.'}</p>}
       {!online && <p className="offline-warning"><WifiOff size={16}/> {en?'No connection. Downloads require internet.':'Connessione assente. Per scaricare serve internet.'}</p>}
       <p className="offline-note">{en?'Keep the app open during download. Use Wi-Fi if possible. Browser storage may be cleared or require a new download after an update. Street maps, external navigation and websites need a connection unless separately available offline.':'Tieni aperta l’app durante il download, preferibilmente in Wi-Fi. Il browser può liberare lo spazio o richiedere un nuovo download dopo un aggiornamento. Cartografia stradale, navigatori e siti esterni richiedono rete, salvo disponibilità offline separata.'}</p>
     </div>

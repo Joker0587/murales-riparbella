@@ -1,5 +1,5 @@
-const host = import.meta.env?.VITE_SUPABASE_URL?.replace(/\/$/, '');
-const key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY;
+export const host = import.meta.env?.VITE_SUPABASE_URL?.replace(/\/$/, '');
+export const key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host) && key?.startsWith('sb_publishable_');
 
 export function authError(status, code) {
@@ -39,7 +39,7 @@ export async function request(path, token, body, method = body ? 'POST' : 'GET')
   return response.status === 204 ? null : await response.json();
   } finally {clearTimeout(timer);}
 }
-export const endpoint = '/rest/v1/guide_content?id=eq.1';
+export const endpoint = '/rest/v1/guide31_content?id=eq.1';
 export async function readGuide() {
   const [row] = await request(endpoint);
   if (!Number.isInteger(row?.revision) || row.revision < 0 || !row.changes || typeof row.changes !== 'object' || Array.isArray(row.changes)) throw Error('Guida non disponibile.');
