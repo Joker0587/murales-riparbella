@@ -849,7 +849,7 @@ export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
           <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer">{language === 'it' ? 'Offri un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 3.0.0</strong></p>
+        <p><strong>{t.versionLabel} — 3.1.0</strong></p>
       </footer>
       
       <div className={'floating-menu-shell' + (isFloatingMenuOpen ? ' open' : menuHidden && !audioActive ? ' menu-scroll-hidden' : '')}>
