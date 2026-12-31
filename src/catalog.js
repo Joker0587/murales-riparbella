@@ -1,3 +1,4 @@
+import {mediaPath} from './pro-media.js';
 import { murals } from './data/murals.js';
 import { extraPlaces } from './data/extraPlaces.js';
 import { placesToEat } from './data/placesToEat.js';
@@ -31,7 +32,7 @@ export function valid(group,k,v) {
   if (k==='pending') return typeof v==='boolean';
   if (arrayFields.has(k)) return Array.isArray(v) && v.length<=30 && v.every(x=>typeof x==='string' && x.trim() && x.length<=200);
   if (typeof v!=='string' || v.length>12000 || (isRequired(group,k)&&!v.trim())) return false;
-  if (mediaFields.has(k)) return v==='' || mediaOptions(k).includes(v);
+  if (mediaFields.has(k)) return v==='' || mediaOptions(k).includes(v) || !!mediaPath(v,k);
   if (k==='phone') return !v || /^[+0-9 ().-]+$/.test(v);
   if (k==='website' && v) {try {const url=new URL(v);return url.protocol==='https:' && !url.username && !url.password;}catch{return false;}}
   return true;

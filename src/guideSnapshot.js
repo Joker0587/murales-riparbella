@@ -1,4 +1,4 @@
-export const SNAPSHOT_KEY='riparbella-published-catalog-v3';
+export const SNAPSHOT_KEY='riparbella-published-catalog-v31';
 export function validRow(row){
   return row && Number.isInteger(row.revision) && row.revision>=0 && row.changes && typeof row.changes==='object' && !Array.isArray(row.changes);
 }
