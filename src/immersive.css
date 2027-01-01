@@ -1,0 +1,201 @@
+/* V3.2: presentation only. The existing card layout, map coordinates,
+   disclosure state and persistent visit data remain unchanged. */
+.app {
+  --immersive-green: #285e51;
+  --immersive-cream: #faf8f1;
+  --immersive-glass: rgba(253,252,247,.94);
+  --immersive-ease: cubic-bezier(.22,.75,.22,1);
+}
+.app .immersive-hero {
+  isolation: isolate;
+  position: relative;
+  color: #fff;
+  background: #193d35;
+  border: 0;
+  padding: clamp(16px,3vw,34px) !important;
+  min-height: 470px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+.app .immersive-hero > .immersive-hero-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  object-fit: cover !important;
+  object-position: 55% 48%;
+  display: block;
+}
+.app .immersive-hero::after {
+  inset: 0;
+  height: auto;
+  z-index: -1;
+  background: linear-gradient(90deg,rgba(13,28,26,.94) 0%,rgba(13,28,26,.85) 39%,rgba(13,28,26,.22) 77%),linear-gradient(180deg,rgba(13,28,26,.55),transparent 30%,rgba(13,28,26,.32));
+}
+.app .immersive-hero .topbar {
+  width: 100%;
+  min-width: 0;
+  padding: 0 !important;
+  gap: 12px;
+  margin: 0 auto 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  position: relative !important;
+  top: auto !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.app .immersive-hero .brand {
+  color: #fff;
+  flex: 1 1 120px;
+  min-width: 0;
+  font-size: .85rem;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+.app .immersive-hero .lang { flex: 0 0 auto; gap: 3px; border: 1px solid #ffffff72; border-radius: 999px; padding: 3px; background: #152b28a8; }
+.app .immersive-hero .lang button {
+  width: auto !important; min-width: 44px; min-height: 44px !important;
+  padding: 5px 10px !important; background: transparent; color: #fff; border: 0;
+  font-size: .8rem !important; border-radius: 999px !important; box-shadow: none;
+}
+.app .immersive-hero .lang button.active { background: #fdfcf8; color: #193d35; }
+.app .immersive-hero .hero-grid { width: 100%; padding: 0 !important; grid-template-columns: minmax(0,1fr) !important; }
+.immersive-hero-copy { max-width: 520px; min-width: 0; }
+.app .immersive-hero .kicker { color: #ffe6aa; opacity: 1; letter-spacing: .16em; font-size: .72rem !important; line-height: 1.4 !important; }
+.app .immersive-hero h1 {
+  color: #fff;
+  max-width: 100%;
+  font-size: clamp(2.5rem,8vw,5.25rem) !important;
+  line-height: .99 !important;
+  letter-spacing: -.06em !important;
+  margin: 0 0 12px !important;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.app .immersive-hero .subtitle { color: #fff; font-size: 1.03rem !important; line-height: 1.45 !important; margin: 0; max-width: 40ch; }
+.app .immersive-hero .compact-hero-actions { margin-top: 20px; }
+.app .immersive-hero .compact-hero-actions button,
+.app .immersive-hero .nearest-mural-action button {
+  color: #fff; border: 1px solid #ffffff67; background: #193d35d6;
+  min-height: 48px !important; box-shadow: inset 0 1px 0 #ffffff28;
+  white-space: normal; overflow-wrap: anywhere; border-radius: 18px !important;
+}
+.app .immersive-hero .compact-hero-actions button:first-child { background: #fff; color: #193d35; }
+.app .immersive-hero .nearest-mural-action { margin-top: 8px; }
+.app .immersive-hero .nearest-mural-action p { color: #fff; max-width: none; }
+.app .immersive-hero .hero-visit-meter {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(30px,.8fr) auto;
+  gap: 10px; align-items: center; width: 100%; min-height: 44px;
+  margin-top: 12px; padding: 8px 12px !important; text-align: left;
+  border: 1px solid #ffffff50; border-radius: 14px; background: #172f2bcc;
+  color: #fff; font-size: .76rem !important; line-height: 1.3;
+}
+.hero-visit-meter > span { min-width: 0; overflow-wrap: anywhere; }
+.hero-visit-track { height: 5px; background: #ffffff4d; border-radius: 10px; overflow: hidden; }
+.hero-visit-track > span { display: block; height: 100%; background: #ffdb85; border-radius: inherit; }
+.hero-visit-meter strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .app .immersive-hero { min-height: 0; padding: 15px 16px 21px !important; }
+  .app .immersive-hero .topbar { margin-bottom: clamp(72px,23vw,120px); }
+  .app .immersive-hero > .immersive-hero-photo { object-position: 55% 35%; }
+  .app .immersive-hero::after {
+    background: linear-gradient(180deg,rgba(12,28,26,.76),rgba(12,28,26,.25) 20%,rgba(12,28,26,.87) 45%,rgba(12,28,26,.96) 100%);
+  }
+  .app .immersive-hero h1 { font-size: clamp(2.4rem,11vw,4.0rem) !important; max-width: 12ch; }
+}
+@media (max-width: 350px) {
+  .app .immersive-hero .topbar { margin-bottom: 65px; }
+  .app .hero-visit-meter { grid-template-columns: minmax(0,1fr) auto; }
+  .hero-visit-track { grid-row: 2; grid-column: 1/-1; }
+}
+/* Glass is restricted to floating controls: avoid expensive whole-page blur. */
+.app .floating-menu-panel.compact-app-menu,
+.app .experience-audio-dock {
+  background: var(--immersive-glass);
+  border: 1px solid #ffffffd9;
+  box-shadow: 0 18px 48px #13272138, inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+  border-radius: 24px;
+}
+.app .floating-menu-trigger {
+  width: 54px !important; height: 54px !important;
+  padding: 0 !important;
+  border-radius: 19px !important;
+  background: #244e45ee;
+  box-shadow: 0 10px 24px #13272142, inset 0 1px 0 #ffffff55;
+}
+.app .compact-app-menu > button > span {
+  color: #285e51; background: #e4eee6;
+}
+.app .compact-guide-details {
+  border-radius: 22px;
+  background: linear-gradient(145deg,#fffdfa,#f7f6f0);
+  border-color: #e0e3d8;
+  box-shadow: 0 6px 16px #1327210a;
+}
+.app .compact-guide-details[open] { border-color: #b7cfc2; }
+.app .compact-guide-count { background: #e4eee6; }
+.app .mural-glass-sheet {
+  background: linear-gradient(160deg,#fffdf8f5,#f4f3eaf0) !important;
+  border: 1px solid #ffffffd9 !important;
+  box-shadow: 0 24px 70px #11282255 !important;
+  -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
+  backdrop-filter: blur(12px) saturate(130%) !important;
+}
+.app .mural-glass-sheet .sheet-close { min-height: 44px !important; }
+.app .visit-symbol, .app .experience-icon {
+  box-shadow: inset 0 1px 0 #ffffff66,0 5px 14px #285e5115;
+}
+.app .leaflet-preview-marker.active {
+  border-color: #fce1a1;
+  box-shadow: 0 0 0 3px #285e51,0 8px 20px #13272150;
+}
+.app .audio-motion { display: inline-flex; height: 12px; align-items: center; gap: 2px; flex: 0 0 auto; }
+.app .audio-motion i { display: block; width: 2px; height: 8px; border-radius: 2px; background: #285e51; transform-origin: center; }
+.app .audio-motion i:nth-child(2) {height: 12px;}
+.app .audio-motion i:nth-child(3) {height: 6px;}
+.app .family-complete { position: relative; overflow: hidden; }
+.app .hunt-confetti { position: absolute; left: 50%; top: 24px; width: 0; height: 0; pointer-events: none; }
+.app .hunt-confetti i { display: none; width: 6px; height: 8px; border-radius: 2px; position: absolute; background: var(--burst-color); }
+@media (prefers-reduced-motion: no-preference) {
+  .app .immersive-hero-photo { animation: immersive-photo-in .85s var(--immersive-ease) both; }
+  .app .immersive-hero-copy { animation: immersive-copy-in .48s var(--immersive-ease) both; }
+  .app .floating-menu-panel { animation: immersive-panel-in .22s var(--immersive-ease) both; transform-origin: bottom right; }
+  .app .compact-place-details[open] > .compact-place-content { animation: immersive-disclosure-in .2s ease-out; }
+  .app .hero-visit-track > span,.app .progress-meter > span,.app .family-progress-track > span { transition: width .36s var(--immersive-ease); }
+  .app .compact-hero-actions button,.app .nearest-mural-action button,.app .hunt-item { transition: transform .14s ease,background-color .2s ease; }
+  .app .compact-hero-actions button:active,.app .nearest-mural-action button:active,.app .hunt-item:active { transform: scale(.98); }
+  .app .hunt-item.found > .hunt-check { animation: immersive-check .28s var(--immersive-ease); }
+  .app .hunt-celebration-star { animation: immersive-check .4s var(--immersive-ease); }
+  .app .hunt-confetti i { display: block; animation: immersive-burst .65s ease-out both; }
+  .app .leaflet-preview-marker.active { animation: immersive-pin-highlight .5s ease-out; }
+  .app .experience-audio-dock.is-playing .audio-motion i { animation: immersive-audio-beat .75s ease-in-out infinite alternate; }
+  .app .audio-motion i:nth-child(2) { animation-delay: -.3s !important; }
+  .app .audio-motion i:nth-child(3) { animation-delay: -.5s !important; }
+}
+@keyframes immersive-photo-in { from { transform: scale(1.035); } to { transform: none; } }
+@keyframes immersive-copy-in { from { opacity: .7; transform: translateY(10px); } to { opacity:1; transform:none; } }
+@keyframes immersive-panel-in { from { opacity:.5; transform: translateY(8px) scale(.97); } to { opacity:1; transform:none; } }
+@keyframes immersive-disclosure-in { from { opacity:.65; transform: translateY(-4px); } to { opacity:1; transform:none; } }
+@keyframes immersive-check { 0% { transform:scale(.88); } 55% {transform:scale(1.12);} 100% {transform:none;} }
+@keyframes immersive-burst { 0% { opacity:1;transform:rotate(var(--burst-angle)) translateY(0); } 100% {opacity:0;transform:rotate(var(--burst-angle)) translateY(-43px) rotate(60deg);} }
+@keyframes immersive-pin-highlight { from {box-shadow:0 0 0 7px #fce1a155,0 8px 20px #13272150;} to {box-shadow:0 0 0 3px #285e51,0 8px 20px #13272150;} }
+@keyframes immersive-audio-beat {from{transform:scaleY(.5);}to{transform:scaleY(1);} }
+@media (prefers-contrast: more) {
+  .app .floating-menu-panel.compact-app-menu,.app .experience-audio-dock,.app .mural-glass-sheet {background:#fffdfa !important; border:2px solid currentColor !important; }
+  .app .immersive-hero::after {background:#132b27e8;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .immersive-hero-photo,.app .immersive-hero-copy,.app .floating-menu-panel,.app .hunt-item,.app .hunt-check,.app .audio-motion i,.app .leaflet-preview-marker {animation:none !important;transition:none !important;}
+}

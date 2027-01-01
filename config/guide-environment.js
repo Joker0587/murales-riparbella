@@ -1,6 +1,6 @@
 // Fixed server/build environment mapping; browser input cannot select a database.
 export const PRODUCTION_BRANCH='main';
-export const PREVIEW_BRANCHES=['feature/v3.1-content-manager-pro','release/v3.1-production','fix/v3.1.1-kofi'];
+export const PREVIEW_BRANCHES=['feature/v3.1-content-manager-pro','release/v3.1-production','fix/v3.1.1-kofi','feature/v3.2-immersive-experience'];
 export const SUPABASE_HOST='https://teeqndylvwnlopsepzjq.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY='sb_publishable_IjSuQkDFF9-r0s1k0cRJQQ_BmlYN-3J';
 export function deploymentMode(env){

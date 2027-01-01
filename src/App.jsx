@@ -21,7 +21,7 @@ import VisitExperience from './components/VisitExperience';
 import Favorites, { FavoriteButton } from './components/Favorites';
 import PhotoViewer from './components/PhotoViewer';
 import { toggleFavorite } from './utils/interactive';
-import { collectionYear, filterCollection, distanceKm } from './utils/experience';
+import { collectionYear, filterCollection, distanceKm, passportProgress } from './utils/experience';
 const ImmersiveThematicMap = lazy(() => import('./components/ImmersiveThematicMap'));
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
@@ -240,6 +240,7 @@ export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
     setVisitedIds([]);
   };
 
+  const visitProgress = passportProgress(murals, visitedIds);
   const isVisited = (id) => visitedIds.includes(id);
 
 
@@ -388,7 +389,8 @@ export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
 
   return (
     <div className={audioActive && !isImmersiveMapOpen && !privacyOpen ? "app experience-audio-active" : "app"}>
-      <header id="top" className="hero premium-hero">
+      <header id="top" className="hero premium-hero immersive-hero">
+        <GuideImage src="/images/memoria-desiderio.jpg" alt="" className="immersive-hero-photo" variant="detail" fetchPriority="high" sizes="100vw" />
         <nav className="topbar">
           <div className="brand">Riparbella Murales</div>
           <div className="lang">
@@ -398,9 +400,9 @@ export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
         </nav>
 
         <div className="hero-grid">
-          <div>
+          <div className="immersive-hero-copy">
             <p className="kicker">{t.heroKicker}</p>
-            <h1>{t.title}</h1>
+            <h1>{language === 'en' ? 'Explore Riparbella' : 'Esplora Riparbella'}</h1>
             <p className="subtitle">{t.subtitle}</p>
             <div className="compact-hero-actions">
               <button type="button" onClick={() => goToSection('mappa')}><Map size={19} aria-hidden="true"/>{t.navMap}</button>
@@ -422,8 +424,12 @@ export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
               )}
               {nearestStatus === 'error' && <p className="nearest-error">{t.nearestError}</p>}
             </div>
+            <button type="button" className="hero-visit-meter" onClick={() => goToSection('passaporto')}>
+              <span>{language === 'en' ? 'Your visit' : 'La tua visita'} · {visitProgress.count}/{murals.length}</span>
+              <span className="hero-visit-track" aria-hidden="true"><span style={{width: visitProgress.percent + '%'}}/></span>
+              <strong>{visitProgress.percent}%</strong>
+            </button>
           </div>
-          <GuideImage src="/images/memoria-desiderio.jpg" alt="Murales Memoria e desiderio" className="hero-image hero-image-v22" variant="detail" fetchPriority="high" sizes="(max-width: 700px) 100vw, 50vw" />
         </div>
       </header>
 
@@ -798,7 +804,8 @@ export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
 
             {familyFoundIds.length === familyHuntItems.length && (
               <div className="family-complete" role="status">
-                <span aria-hidden="true">★</span>
+                <span aria-hidden="true" className="hunt-celebration-star">★</span>
+                <span className="hunt-confetti" aria-hidden="true">{Array.from({length: 8}, (_, i) => <i key={i} style={{'--burst-angle': (i * 45) + 'deg', '--burst-color': ['#b77826','#2e705d','#b54f67','#4c8db0'][i % 4]}}/>)}</span>
                 <strong>{t.familyCompleteTitle}</strong>
                 <p>{t.familyCompleteText}</p>
               </div>
@@ -849,7 +856,7 @@ export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
           <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer"><Coffee size={16} aria-hidden="true" />{language === 'it' ? 'Offrimi un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 3.1.1</strong></p>
+        <p><strong>{t.versionLabel} — 3.2.0</strong></p>
       </footer>
       
       <div className={'floating-menu-shell' + (isFloatingMenuOpen ? ' open' : menuHidden && !audioActive ? ' menu-scroll-hidden' : '')}>

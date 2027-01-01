@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import './styles.css';
+import './immersive.css';
 import {base,applyChanges} from './catalog.js';
 import {configured,readGuide,isProduction} from './cloud.js';
 import {readSnapshot,saveSnapshot} from './guideSnapshot.js';
