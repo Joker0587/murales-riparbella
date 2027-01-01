@@ -15,7 +15,7 @@ import NearbyExplorer from './components/NearbyExplorer';
 import Passport from './components/Passport';
 import AudioDock from './components/AudioDock';
 import CollapsibleSection from './components/CollapsibleSection';
-import { ChevronDown, Menu, Map, Maximize2, WifiOff } from 'lucide-react';
+import { ChevronDown, Menu, Map, Maximize2, WifiOff, Coffee } from 'lucide-react';
 import OfflinePack, { useOnline } from './components/OfflinePack';
 import VisitExperience from './components/VisitExperience';
 import Favorites, { FavoriteButton } from './components/Favorites';
@@ -846,10 +846,10 @@ export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
         <p className="footer-project">{t.footerProject}</p>
         <div className="support-box support-box-small">
           <p>{t.supportText}</p>
-          <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer">{language === 'it' ? 'Offri un caffè' : 'Buy me a coffee'}</a>
+          <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer"><Coffee size={16} aria-hidden="true" />{language === 'it' ? 'Offrimi un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 3.1.0</strong></p>
+        <p><strong>{t.versionLabel} — 3.1.1</strong></p>
       </footer>
       
       <div className={'floating-menu-shell' + (isFloatingMenuOpen ? ' open' : menuHidden && !audioActive ? ' menu-scroll-hidden' : '')}>
