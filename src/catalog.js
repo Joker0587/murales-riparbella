@@ -4,7 +4,15 @@ import { extraPlaces } from './data/extraPlaces.js';
 import { placesToEat } from './data/placesToEat.js';
 import { parkingSpots } from './data/parkingSpots.js';
 import { navGoogle } from './utils/navigation.js';
-export const base = {murals, extraPlaces, placesToEat, parkingSpots};
+// Name-only legacy records are stored in Supabase under their ORIGINAL name.
+// Preserve that key as an immutable ID across renames, reloads and later edits.
+// No migration is needed: the existing keys remain exactly the same.
+const withStableIds = items => items.map(item => ({...item,id:item.id || item.name}));
+export const base = {
+  murals, extraPlaces,
+  placesToEat: withStableIds(placesToEat),
+  parkingSpots: withStableIds(parkingSpots)
+};
 export const groups = {murals:'Murales',extraPlaces:'Oltre i murales',placesToEat:'Dove fermarsi',parkingSpots:'Parcheggi'};
 const common = ['address','lat','lng'];
 const fieldsByGroup = {

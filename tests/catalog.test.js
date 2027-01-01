@@ -30,3 +30,38 @@ test('public snapshot persists only revision and content; malformed storage safe
  assert.equal(memory.get(SNAPSHOT_KEY),'{"revision":1,"changes":{}}');assert.deepEqual(readSnapshot(storage),{revision:1,changes:{}});
  memory.set(SNAPSHOT_KEY,'bad');assert.equal(readSnapshot(storage),null);assert.equal(saveSnapshot(undefined,{revision:1,changes:{}}),false);
 });
+
+test('legacy renamed restaurant keeps its original key when saving a new photo and phone',()=>{
+ const group='placesToEat',id='Osteria in Cantina';
+ const original=base[group].find(i=>keyFor(i)===id);
+ assert.ok(original);
+ const oldChanges={[group]:{[id]:{name:'Papero in Cantina'}}};
+ const displayed=applyChanges(oldChanges)[group].find(i=>i.name==='Papero in Cantina');
+ assert.equal(keyFor(displayed),id);
+ const image='/api/guide-media?path=12345678-1234-1234-1234-123456789abc.jpg';
+ const saved=prepareChange({changes:oldChanges},group,keyFor(displayed),{...displayed,image,phone:'0586 699332',website:''});
+ const reloaded=applyChanges(JSON.parse(JSON.stringify(saved)))[group];
+ assert.equal(reloaded.length,base[group].length);
+ const next=reloaded.find(i=>keyFor(i)===id);
+ assert.equal(next.name,'Papero in Cantina');
+ assert.equal(next.image,image);
+ assert.equal(next.phone,'0586 699332');
+ assert.equal(next.website,'');
+ assert.deepEqual(Object.keys(saved[group]),[id]);
+ assert.equal(applyChanges(prepareChange({changes:saved},group,keyFor(next),{...next,note:'Test'}))[group].find(i=>keyFor(i)===id).note,'Test');
+});
+test('all original restaurant and parking identifiers survive rename, reload and subsequent edits',()=>{
+ for(const group of ['placesToEat','parkingSpots']){
+  for(const original of base[group]){
+   const id=keyFor(original);
+   const first=prepareChange({changes:{}},group,id,{...original,name:'Rinominato '+original.name});
+   const renamed=applyChanges(first)[group].find(i=>keyFor(i)===id);
+   assert.ok(renamed);
+   const second=prepareChange({changes:first},group,keyFor(renamed),{...renamed,note:'Seconda modifica'});
+   const result=applyChanges(second)[group];
+   assert.equal(result.length,base[group].length);
+   assert.equal(result.find(i=>keyFor(i)===id).note,'Seconda modifica');
+   assert.deepEqual(Object.keys(second[group]),[id]);
+  }
+ }
+});
