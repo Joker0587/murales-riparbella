@@ -1313,9 +1313,6 @@ html {
   margin: 0;
 }
 
-.support-box-small a {
-  display: none;
-}
 
 /* V33 - Schede uniformi dove fermarsi + foto orologio */
 .food-card {
@@ -3986,17 +3983,26 @@ button,a{touch-action:manipulation}button:focus-visible,a:focus-visible{outline:
   text-align: center;
 }
 #murales { scroll-margin-top: 16px; }
-.support-kofi-link {
+.support-box-small .support-kofi-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: .4rem;
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
   padding: .5rem .85rem;
-  min-height: 36px;
   border: 1px solid currentColor;
   border-radius: 999px;
-  color: inherit;
+  background: transparent;
+  color: #25594c;
+  box-shadow: none;
   font-size: .85rem;
   text-decoration: none;
+}
+.support-box-small .support-kofi-link:hover {
+  background: rgba(37, 89, 76, .07);
 }
 
 /* V2.7: keep the original map layout while its code loads on demand. */

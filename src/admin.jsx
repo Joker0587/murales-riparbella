@@ -37,7 +37,7 @@ function Admin(){
   finally{form.reset();setBusy(false);}
  }
  return <>
-  <header className="pro-header"><a href="/" target="_blank" rel="noreferrer">Esplora Riparbella ↗</a><span className="preview-label">{isProduction?'PRODUZIONE · V3.1':'ANTEPRIMA · V3.1'}</span></header>
+  <header className="pro-header"><a href="/" target="_blank" rel="noreferrer">Esplora Riparbella ↗</a><span className="preview-label">{isProduction?'PRODUZIONE · V3.1.1':'ANTEPRIMA · V3.1.1'}</span></header>
   {session?<AdminPro session={session} initial={initial} onLogout={()=>logout(session.token)}/>:<section className="login">
    <small>CONTENT MANAGER PRO</small><h1>Redazione</h1><p>{isProduction?'Accesso riservato. Le pubblicazioni aggiornano la guida pubblica e i QR code esistenti.':'Accedi con lo stesso account. Questo archivio di prova è separato dalla guida pubblica.'}</p>
    {!configured?<p>Il servizio non è configurato in questo ambiente.</p>:<form onSubmit={e=>{e.preventDefault();login(e.currentTarget);}}>
