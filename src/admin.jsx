@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {configured,request} from './cloud.js';
+import {configured,request,archive,isProduction} from './cloud.js';
 import {authorizeEditor} from './admin-auth.js';
 import {loadWorkspace} from './pro-cloud.js';
 import AdminPro from './components/AdminPro.jsx';
@@ -29,7 +29,7 @@ function Admin(){
   try{
    const auth=await request('/auth/v1/token?grant_type=password',null,{email,password:data.get('password')});
    token=auth.access_token;
-   const verified=await authorizeEditor(request,token,email);
+   const verified=await authorizeEditor(request,token,email,Date.now(),archive.editors);
    const workspace=await loadWorkspace(token);
    if(Date.now()>=verified.until)throw Error('Sessione scaduta. Accedi nuovamente.');
    setInitial(workspace);setSession(verified);
@@ -37,15 +37,15 @@ function Admin(){
   finally{form.reset();setBusy(false);}
  }
  return <>
-  <header className="pro-header"><a href="/" target="_blank" rel="noreferrer">Esplora Riparbella ↗</a><span className="preview-label">ANTEPRIMA · V3.1</span></header>
+  <header className="pro-header"><a href="/" target="_blank" rel="noreferrer">Esplora Riparbella ↗</a><span className="preview-label">{isProduction?'PRODUZIONE · V3.1':'ANTEPRIMA · V3.1'}</span></header>
   {session?<AdminPro session={session} initial={initial} onLogout={()=>logout(session.token)}/>:<section className="login">
-   <small>CONTENT MANAGER PRO</small><h1>Redazione</h1><p>Accedi con lo stesso account della V3.0.2. Questo archivio di prova è separato dalla guida pubblica.</p>
+   <small>CONTENT MANAGER PRO</small><h1>Redazione</h1><p>{isProduction?'Accesso riservato. Le pubblicazioni aggiornano la guida pubblica e i QR code esistenti.':'Accedi con lo stesso account. Questo archivio di prova è separato dalla guida pubblica.'}</p>
    {!configured?<p>Il servizio non è configurato in questo ambiente.</p>:<form onSubmit={e=>{e.preventDefault();login(e.currentTarget);}}>
     <fieldset disabled={busy}>
      <label>Email autorizzata<input name="email" type="email" autoComplete="username" required/></label>
      <label>Password<input name="password" type="password" autoComplete="current-password" required/></label>
      <div className="login-actions"><button>Accedi</button></div>
-     <p><a href={recoveryUrl} target="_blank" rel="noreferrer">Imposta o recupera password nella V3.0.2 ↗</a></p>
+     <p><a href={recoveryUrl} target="_blank" rel="noreferrer">Imposta o recupera password nella redazione di prova ↗</a></p>
     </fieldset>
    </form>}
   </section>}

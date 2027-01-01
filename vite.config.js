@@ -6,10 +6,13 @@ import { join } from 'node:path'
 import { optimizeImages } from './scripts/optimize-images.mjs'
 import { buildOfflineManifest } from './scripts/offline-manifest.mjs'
 
-// Dedicated test project: never inject preview configuration for production.
-if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'feature/v3.1-content-manager-pro') {
-  process.env.VITE_SUPABASE_URL = 'https://teeqndylvwnlopsepzjq.supabase.co';
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_IjSuQkDFF9-r0s1k0cRJQQ_BmlYN-3J';
+// Production requires the actual main deployment. Release-candidate Preview remains isolated.
+import {deploymentMode,SUPABASE_HOST,SUPABASE_PUBLISHABLE_KEY} from './config/guide-environment.js';
+const mode=deploymentMode(process.env);
+process.env.VITE_GUIDE_ENV=mode;
+if(mode!=='disabled'){
+  process.env.VITE_SUPABASE_URL=SUPABASE_HOST;
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY=SUPABASE_PUBLISHABLE_KEY;
 }
 
 function guideServiceWorker() {

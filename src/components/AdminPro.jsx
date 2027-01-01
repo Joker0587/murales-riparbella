@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {BookOpen,CalendarClock,CheckCircle2,ChevronRight,CloudUpload,Eye,FilePenLine,ImagePlus,LogOut,MapPin,Plus,Search} from 'lucide-react';
 import {base,groups,fields,labels,keyFor,applyChanges,blank,arrayFields,coordinates,mediaFields,mediaOptions,emptyValue,isRequired,prepareChange} from '../catalog.js';
 import {loadWorkspace,saveDraft,publishDraft,loadRevision,uploadMedia,previewMedia} from '../pro-cloud.js';
+import {isProduction} from '../cloud.js';
 import {mediaPath} from '../pro-media.js';
 
 function MediaPreview({token,value,field}){
@@ -72,11 +73,11 @@ export default function AdminPro({session,initial,onLogout}){
  async function publish(){
   if(form)throw Error('Salva prima le modifiche della scheda.');
   if(!dirty)return;
-  if(!window.confirm('Pubblicare tutte le bozze nella SOLA anteprima V3.1?'))return;
+  if(!window.confirm(isProduction?'Pubblicare tutte le bozze nella GUIDA PUBBLICA? Le modifiche saranno visibili ai visitatori.':'Pubblicare tutte le bozze nella SOLA anteprima V3.1?'))return;
   const result=await publishDraft(token,workspace);
   if(!result?.published||!result?.draft)throw Error('Verifica lo stato della pubblicazione ricaricando il pannello.');
   setWorkspace(w=>({...w,...result,history:[{revision:result.published.revision,published_at:new Date().toISOString()},...w.history].slice(0,30)}));
-  setMessage('Pubblicazione completata nella sola guida V3.1 di anteprima.');
+  setMessage(isProduction?'Pubblicazione completata nella guida pubblica.':'Pubblicazione completata nella sola guida V3.1 di anteprima.');
  }
  async function refresh(){
   if(!discardOk())return;
@@ -101,7 +102,7 @@ export default function AdminPro({session,initial,onLogout}){
   <div className="stats">
    <div><BookOpen size={19}/><strong>{Object.values(catalog).reduce((n,a)=>n+a.length,0)}</strong><span>Schede in archivio</span></div>
    <div><FilePenLine size={19}/><strong>{dirty?'Da pubblicare':'Allineata'}</strong><span>Bozza versionata {workspace.draft.version}</span></div>
-   <div><CheckCircle2 size={19}/><strong>Rev. {workspace.published.revision}</strong><span>Pubblicata in preview</span></div>
+   <div><CheckCircle2 size={19}/><strong>Rev. {workspace.published.revision}</strong><span>{isProduction?'Pubblicata online':'Pubblicata in anteprima'}</span></div>
   </div>
   <fieldset disabled={busy}>
    <nav className="pro-nav" aria-label="Redazione">
@@ -131,7 +132,7 @@ export default function AdminPro({session,initial,onLogout}){
     </div>
     <p className="intro">Le bozze salvate restano private. I nuovi file caricati sono disponibili online dopo la pubblicazione; il pacchetto offline contiene ancora solo i media originali del repository.</p>
    </>:<div className="history-card"><h2>Storico pubblicazioni</h2><p>Ultime 30 revisioni. Un ripristino crea una bozza, senza pubblicare automaticamente.</p>{workspace.history.map(r=><div className="history-row" key={r.revision}><div><strong>Revisione {r.revision}</strong><small>{new Date(r.published_at).toLocaleString('it-IT')}</small></div><button className="secondary" onClick={()=>run(()=>restore(r.revision))}>Ripristina in bozza <ChevronRight size={16}/></button></div>)}</div>}
-   <footer className="publish-bar"><div><strong>{form?'Modifiche da salvare':dirty?'Bozza pronta per il controllo':'Nessuna bozza da pubblicare'}</strong><span>Solo anteprima V3.1, mai la produzione</span></div><button disabled={!!form||!dirty} onClick={()=>run(publish)}>Pubblica in anteprima</button></footer>
+   <footer className="publish-bar"><div><strong>{form?'Modifiche da salvare':dirty?'Bozza pronta per il controllo':'Nessuna bozza da pubblicare'}</strong><span>{isProduction?'Produzione: visibile a tutti i visitatori':'Solo anteprima V3.1, mai la produzione'}</span></div><button disabled={!!form||!dirty} onClick={()=>run(publish)}>{isProduction?'Pubblica nella guida pubblica':'Pubblica in anteprima'}</button></footer>
   </fieldset>
   <div className="pro-status" role="status" aria-live="polite">{busy?'Operazione in corso…':message}</div>
  </div>;

@@ -57,13 +57,14 @@ export function sessionExpiry(token, now = Date.now()) {
   throw Error('Sessione non valida o scaduta.');
 }
 
-export async function authorizeEditor(request, token, expectedEmail, now = Date.now()) {
+export async function authorizeEditor(request, token, expectedEmail, now = Date.now(), editorTable = 'guide_editors') {
   const until = sessionExpiry(token, now);
   const user = await request('/auth/v1/user', token);
   if (!user?.id || !user.email_confirmed_at || normalizeEmail(user.email) !== normalizeEmail(expectedEmail)) {
     throw Error('Account non corrispondente alla richiesta di accesso.');
   }
-  const allowed = await request('/rest/v1/guide_editors?select=user_id', token);
+  if(!['guide_editors','guide31live_editors'].includes(editorTable))throw Error('Archivio non autorizzato.');
+  const allowed = await request('/rest/v1/'+editorTable+'?select=user_id', token);
   if (!Array.isArray(allowed) || !allowed.some(row => row.user_id === user.id)) {
     throw Error('Account non autorizzato alla redazione.');
   }

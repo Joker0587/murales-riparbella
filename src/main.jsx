@@ -4,15 +4,17 @@ import App from './App';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import './styles.css';
 import {base,applyChanges} from './catalog.js';
-import {configured,readGuide} from './cloud.js';
+import {configured,readGuide,isProduction} from './cloud.js';
 import {readSnapshot,saveSnapshot} from './guideSnapshot.js';
+
+import {productionSeed} from './data/production-seed.js';
 
 const root=createRoot(document.getElementById('root'));
 async function boot(){
   let data=base;
   if(configured){
     let storage;try{storage=window.localStorage;}catch{}
-    let row=readSnapshot(storage);
+    let row=readSnapshot(storage) || (isProduction ? productionSeed : null);
     if(navigator.onLine!==false){
       try{row=await readGuide();saveSnapshot(storage,row);}catch{/* cached public content when unavailable */}
     }

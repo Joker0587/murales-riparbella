@@ -1,7 +1,8 @@
-import {host,key,request,readGuide} from './cloud.js';
+import {host,key,request,readGuide,archive,isProduction} from './cloud.js';
 import {mediaPath,inspectFile} from './pro-media.js';
-const draftPath='/rest/v1/guide31_draft?id=eq.1';
-const historyPath='/rest/v1/guide31_history';
+import {LEGACY_MEDIA} from '../config/guide-environment.js';
+const draftPath='/rest/v1/'+archive?.prefix+'_draft?id=eq.1';
+const historyPath='/rest/v1/'+archive?.prefix+'_history';
 export async function loadWorkspace(token){
  const [published,[draft],history]=await Promise.all([readGuide(),request(draftPath,token),request(historyPath+'?select=revision,published_at&order=revision.desc&limit=30',token)]);
  if(!draft||!Number.isInteger(draft.version)||!Number.isInteger(draft.base_revision)||!draft.changes||!Array.isArray(history))throw Error('Archivio redazione non disponibile.');
@@ -13,7 +14,7 @@ export async function saveDraft(token,draft,changes,baseRevision=draft.base_revi
  return saved;
 }
 export async function publishDraft(token,workspace){
- try{return await request('/rest/v1/rpc/guide31_publish',token,{expected_revision:workspace.published.revision,expected_version:workspace.draft.version});}
+ try{return await request('/rest/v1/rpc/'+archive.prefix+'_publish',token,{expected_revision:workspace.published.revision,expected_version:workspace.draft.version});}
  catch{throw Error('Pubblicazione non riuscita. Ricarica e verifica la revisione prima di riprovare.');}
 }
 export async function loadRevision(token,revision){
@@ -30,12 +31,12 @@ async function storageFetch(path,token,options={}){
 }
 export async function uploadMedia(token,file,field){
  const ext=await inspectFile(file,field), path=crypto.randomUUID()+'.'+ext;
- await storageFetch('/guide31-media/'+path,token,{method:'POST',headers:{'Content-Type':file.type,'x-upsert':'false'},body:file});
+ await storageFetch('/'+archive.bucket+'/'+path,token,{method:'POST',headers:{'Content-Type':file.type,'x-upsert':'false'},body:file});
  return '/api/guide-media?path='+path;
 }
 export async function previewMedia(token,value,field){
  const path=mediaPath(value,field);
  if(!path)return value||'';
- const r=await storageFetch('/authenticated/guide31-media/'+path,token);
+ const r=await storageFetch('/authenticated/'+(isProduction&&LEGACY_MEDIA.includes(path)?'guide31-media':archive.bucket)+'/'+path,token);
  return URL.createObjectURL(await r.blob());
 }
