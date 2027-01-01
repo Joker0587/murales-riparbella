@@ -6,6 +6,15 @@ import { join } from 'node:path'
 import { optimizeImages } from './scripts/optimize-images.mjs'
 import { buildOfflineManifest } from './scripts/offline-manifest.mjs'
 
+// Production requires the actual main deployment. Release-candidate Preview remains isolated.
+import {deploymentMode,SUPABASE_HOST,SUPABASE_PUBLISHABLE_KEY} from './config/guide-environment.js';
+const mode=deploymentMode(process.env);
+process.env.VITE_GUIDE_ENV=mode;
+if(mode!=='disabled'){
+  process.env.VITE_SUPABASE_URL=SUPABASE_HOST;
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY=SUPABASE_PUBLISHABLE_KEY;
+}
+
 function guideServiceWorker() {
   let outDir;
   return {
@@ -31,7 +40,7 @@ function guideServiceWorker() {
       const paths = assets.filter(entry => entry.isFile()).map(entry => {
         const parent = entry.parentPath ?? entry.path;
         return '/' + join('assets', parent.slice(join(outDir, 'assets').length), entry.name).replaceAll('\\', '/');
-      }).sort();
+      }).filter(path=>!/^\/assets\/admin[-.]/.test(path)).sort();
       const version = createHash('sha256')
         .update(source).update(html).update(JSON.stringify(paths)).update(JSON.stringify(media))
         .update(process.env.VERCEL_GIT_COMMIT_SHA || '').digest('hex').slice(0, 20);
@@ -45,5 +54,6 @@ function guideServiceWorker() {
 
 export default defineConfig({
   plugins: [react(), guideServiceWorker()],
-  define: { 'import.meta.env.VITE_IMAGE_RELEASE': JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA || '2.10.0') },
+  build: { rollupOptions: { input: ['index.html', 'admin.html'] } },
+  define: { 'import.meta.env.VITE_IMAGE_RELEASE': JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA || '3.0.0') },
 })

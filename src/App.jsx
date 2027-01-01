@@ -1,10 +1,10 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { murals } from './data/murals';
-import { parkingSpots } from './data/parkingSpots';
-import { placesToEat } from './data/placesToEat';
+
+
+
 import { ui } from './data/ui';
 import { guideEvent, usageEventsEnabled } from './utils/usage';
-import { extraPlaces } from './data/extraPlaces';
+
 import { getExtraText } from './utils/localization';
 import { navGoogle, navApple, embedMapUrl } from './utils/navigation';
 import { readIds, readFontScale, clampFontScale, savePreference, muralIdFromHash } from './utils/preferences';
@@ -53,7 +53,7 @@ const mapCategoryConfig = {
 
 
 
-export default function App() {
+export default function App({murals, parkingSpots, placesToEat, extraPlaces}) {
   const [language, setLanguage] = useState('it');
   const online = useOnline();
   const [schematicMap,setSchematicMap] = useState(false);
@@ -153,7 +153,7 @@ export default function App() {
           image: item.image,
           lat: item.lat,
           lng: item.lng,
-          mapsUrl: item.mapsUrl
+          mapsUrl: item.mapsUrl || navGoogle(item.lat, item.lng)
         }));
     }
 
@@ -433,7 +433,7 @@ export default function App() {
           onOpen={openDiscovery} onListen={mural => audioRef.current?.start(mural, language)}
           onVisited={id => setVisitedIds(ids => ids.includes(id) ? ids : [...ids, id])}
           onPassport={() => goToSection('passaporto')} blocked={isMuralSheetOpen || isImmersiveMapOpen || privacyOpen || isFloatingMenuOpen}/>
-        <OfflinePack language={language} online={online}/>
+        <OfflinePack language={language} online={online} dynamicMedia={[...murals,...extraPlaces,...placesToEat].some(i=>[i.image,i.audioIt,i.audioEn].some(v=>typeof v==='string'&&v.startsWith('/api/guide-media?path=')))}/>
         <NearbyExplorer items={nearbyItems} language={language} t={t} onOpenMural={id => selectMural(id, true)} />
         <CollapsibleSection id="percorso" className="route-section" title={t.route}>
           <div className="text-card">
@@ -648,9 +648,9 @@ export default function App() {
           <article className="selected-mural-card mural-glass-sheet" ref={detailsRef} onClick={(e) => e.stopPropagation()}>
             <button className="sheet-close" onClick={closeMuralSheet}>{language === 'it' ? 'Chiudi' : 'Close'}</button>
             <div className="selected-mural-image-wrap">
-              <button type="button" className="mural-photo-expand" onClick={() => setPhotoOpen(true)} aria-label={language === 'en' ? 'View full-screen photo' : 'Foto a schermo intero'}>
+              <button type="button" className="mural-photo-expand" disabled={!selectedMural.image} onClick={() => setPhotoOpen(true)} aria-label={language === 'en' ? 'View full-screen photo' : 'Foto a schermo intero'}>
                 <GuideImage src={selectedMural.image} alt={muralLabel(selectedMural, language)} variant="detail" />
-                <span><Maximize2 size={18} aria-hidden="true"/></span>
+                {selectedMural.image && <span><Maximize2 size={18} aria-hidden="true"/></span>}
               </button>
             </div>
             <div className="selected-mural-content">
@@ -833,7 +833,7 @@ export default function App() {
             <p>{t.foodIntro}</p>
           </div>
           <div className="practical-grid food-grid">
-            {placesToEat.map((place) => <FoodCard key={place.name} place={place} t={t} language={language} />)}
+            {placesToEat.map((place) => <FoodCard key={place.id || place.name} place={place} t={t} language={language} />)}
           </div>
           <p className="disclaimer">{t.infoDisclaimer}</p>
         </CollapsibleSection>
@@ -849,7 +849,7 @@ export default function App() {
           <a className="support-kofi-link" href="https://ko-fi.com/francescobolognesi" target="_blank" rel="noopener noreferrer">{language === 'it' ? 'Offri un caffè' : 'Buy me a coffee'}</a>
         </div>
         <p>{t.rightsText}</p>
-        <p><strong>{t.versionLabel} — 2.10.0</strong></p>
+        <p><strong>{t.versionLabel} — 3.1.0</strong></p>
       </footer>
       
       <div className={'floating-menu-shell' + (isFloatingMenuOpen ? ' open' : menuHidden && !audioActive ? ' menu-scroll-hidden' : '')}>
