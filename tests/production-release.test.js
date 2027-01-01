@@ -10,6 +10,8 @@ test('only main production and the named preview branches resolve to a data arch
  for(const e of [{},{VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'main'},{VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'release/v3.1-production'}])assert.equal(deploymentMode(e),'disabled');
  assert.equal(deploymentMode({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'fix/v3.1.1-kofi'}),'preview');
  assert.equal(deploymentMode({VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'fix/v3.1.1-kofi'}),'disabled');
+ assert.equal(deploymentMode({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'feature/v3.2-immersive-experience'}),'preview');
+ assert.equal(deploymentMode({VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'feature/v3.2-immersive-experience'}),'disabled');
  assert.notEqual(guideConfig('production').prefix,guideConfig('preview').prefix);
  assert.notEqual(guideConfig('production').bucket,guideConfig('preview').bucket);
  assert.notEqual(guideConfig('production').editors,guideConfig('preview').editors);
